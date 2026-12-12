@@ -6,6 +6,9 @@ import {collection, connectFirestoreEmulator, doc, getDoc, getDocs, getFirestore
 import {TradingService, Order} from '../src/app/trading.service';
 import {OwnedWallet} from '../src/app/models/ownedWallet.model';
 import {OwnedCoin} from '../src/app/models/ownedCoin.model';
+import {GameRepository} from '../src/app/crypto-trading-game/game-repository.service';
+import {CoinService} from '../src/app/coin.service';
+import {WalletService} from '../src/app/wallet.service';
 import {Name} from '../src/app/name';
 
 const uid = 'player-' + Date.now();
@@ -21,7 +24,21 @@ async function check() {
   const walletRef = (wallet: OwnedWallet) => doc(user, 'Wallets', wallet.walletName);
   const position = (wallet: OwnedWallet) => doc(walletRef(wallet), 'CoinsContain', asset.coinName);
   const batch = writeBatch(db);
-  batch.set(user, {email});
+  const repository = new GameRepository();
+  assert.equal(await repository.load(db, uid), 'sign-up');
+  batch.set(user, {email, fname: 'Test', lname: 'Player', gameYear: 2024, gameMonth: 2,
+    gameDay: 29, gameHour: 23, gameMinute: 59, gameSecond: 59});
+  for (const name of CoinService.coinName) {
+    batch.set(doc(user, 'Coins', name), {
+      name, initialPrice: 12, last24HoursValue: Array(24).fill(12),
+      valueLast365Days: Array(368).fill(12), valueAYear: Array(12).fill(12)
+    });
+  }
+  for (const name of WalletService.walletName.slice(2)) {
+    batch.set(doc(user, 'Wallets', name), {
+      currentCapacity: 0, isPurchased: false, balance: 0, maxCap: 8, addressId: name
+    });
+  }
   batch.set(doc(db, 'UsersScore', uid), {name: 'Test', joinedDate: new Date(), score: 0});
   for (const wallet of [exchange, source]) {
     const {currentCapacity, maxCap, balance, isPurchased} = wallet;
@@ -29,6 +46,7 @@ async function check() {
   }
   batch.set(position(source), {...asset});
   await batch.commit();
+  assert.equal(await repository.load(db, uid), 'game-mode');
   await updateDoc(user, {mode: 'Easy', accountBalance: 500});
   await assert.rejects(getDoc(doc(db, 'User', 'someone-else')), {code: 'permission-denied'});
   await assert.rejects(setDoc(doc(db, 'User', 'someone-else'), {email}), {code: 'permission-denied'});
@@ -67,7 +85,27 @@ async function check() {
   denied.update(walletRef(source), {balance: -1});
   await assert.rejects(denied.commit(), {code: 'permission-denied'});
   assert.equal((await getDoc(walletRef(exchange))).get('balance'), 160);
-  console.log('Firestore ownership, trading, transfers and rollback passed.');
+  const loaded = await repository.load(db, uid);
+  assert.ok(typeof loaded !== 'string');
+  assert.equal(loaded.coins[0].valueLast365Days.length, 365);
+  assert.equal(loaded.transactions.length, 3);
+  assert.equal(loaded.wallets[0].coinsContent[0].amount, 3);
+  assert.deepEqual(await repository.moveCash(db, uid, 25), {cash: 475, balance: 185});
+  assert.deepEqual(await repository.moveCash(db, uid, -10), {cash: 485, balance: 175});
+  await assert.rejects(repository.moveCash(db, uid, -200));
+  const name = WalletService.walletName[2];
+  assert.equal(await repository.purchase(db, uid, name), 365);
+  await assert.rejects(repository.purchase(db, uid, name));
+  // A simulation snapshot taken before the transfers must not overwrite newer balances.
+  loaded.time.second = 15;
+  await repository.save(db, loaded);
+  const saved = await repository.load(db, uid);
+  assert.ok(typeof saved !== 'string');
+  assert.equal(saved.time.second, 15);
+  assert.equal(saved.cash, 365);
+  assert.equal(saved.wallets[0].balance, 175);
+  assert.equal(saved.wallets[2].isPurchased, true);
+  console.log('Firestore ownership, trading, transfers, rollback, purchases and save/load passed.');
 }
 
 check().catch(error => {

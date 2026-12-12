@@ -1,3 +1,4 @@
+import { GameStore } from "../crypto-trading-game/game-store.service";
 import { initializeApp } from "firebase/app";
 import { initializeFirebase } from "../firebase/initialize-firebase";
 import { TestBed } from '@angular/core/testing';
@@ -13,6 +14,7 @@ export function configureViews() {
   return TestBed.configureTestingModule({
     imports: [AppViewsModule, RouterTestingModule, NoopAnimationsModule],
     providers: [
+      GameStore,
       {provide: AuthService, useValue: {user$: of(null)}},
       {provide: MatDialogRef, useValue: {close: jasmine.createSpy('close')}},
       {provide: MAT_DIALOG_DATA, useValue: {}}

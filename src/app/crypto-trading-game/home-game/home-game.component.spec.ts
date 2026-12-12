@@ -1,49 +1,56 @@
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { User } from 'firebase/auth';
-import { configureViews } from 'src/app/testing/configure-views';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-
+import { of } from 'rxjs';
+import { AuthService } from '../../auth.service';
+import { configureViews } from '../../testing/configure-views';
+import { gameFixture } from '../game-fixture.spec-helper';
+import { GameRepository } from '../game-repository.service';
+import { SimulationService } from '../simulation.service';
 import { HomeGameComponent } from './home-game.component';
 
 describe('HomeGameComponent', () => {
-  let component: HomeGameComponent;
   let fixture: ComponentFixture<HomeGameComponent>;
+  let component: HomeGameComponent;
+  let repository: GameRepository;
 
   beforeEach(async () => {
     await configureViews();
-
+    TestBed.overrideProvider(AuthService, {useValue: {user$: of({uid: 'test'} as User)}});
+    repository = TestBed.inject(GameRepository);
+    spyOn(repository, 'load').and.resolveTo(gameFixture());
+    spyOn(repository, 'save').and.resolveTo();
     fixture = TestBed.createComponent(HomeGameComponent);
     component = fixture.componentInstance;
-    component.user = {uid: 'test'} as User;
-    component.gameMode = 'Easy';
-    spyOn(component, 'getUserData').and.resolveTo(true);
-    spyOn(component, 'getOwnedWallets').and.resolveTo();
-    spyOn(component, 'getCoinData').and.resolveTo();
-    spyOn(component, 'getAllTransactionData').and.resolveTo();
+    fixture.detectChanges();
+    await fixture.whenStable();
     fixture.detectChanges();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('renders the loaded session with one trade dialog', () => {
+    expect(fixture.nativeElement.querySelectorAll('#tradeCoinModal').length).toBe(1);
+    expect(fixture.nativeElement.textContent).toContain('$70.00');
   });
 
-  it('rolls over the calendar at midnight in normal mode', () => {
-    component.year = 2023;
-    component.month = 12;
-    component.day = 31;
-    component.hour = 23;
-    component.minute = 59;
-    component.second = 60;
-    spyOn(component, 'dayChartDataUpdate');
-    component.secondBasedTimer();
-    component.hourBasedTimer();
-    expect([component.year, component.month, component.day, component.hour]).toEqual([2024, 1, 1, 0]);
-  });
-
-  it('stops the timer and unsubscribes when leaving', () => {
-    component.timer(100, 'normal');
-    const clear = spyOn(window, 'clearInterval').and.callThrough();
+  it('stops the clock and closes the session on navigation', fakeAsync(() => {
+    const advance = spyOn(TestBed.inject(SimulationService), 'advance').and.callThrough();
+    const complete = jasmine.createSpy('complete');
+    component.store.view$.subscribe({complete});
+    component.store.play('normal');
+    tick(100);
     fixture.destroy();
-    expect(clear).toHaveBeenCalled();
-    expect(component.calTotalInvestmentEventSubscription.closed).toBeTrue();
-  });
+    tick(200);
+    expect(advance).toHaveBeenCalledTimes(1);
+    expect(complete).toHaveBeenCalled();
+  }));
+
+  it('saves before changing speed and leaves only one timer running', fakeAsync(() => {
+    const advance = spyOn(TestBed.inject(SimulationService), 'advance').and.callThrough();
+    component.store.play('normal');
+    component.startTime('fastest', 'WEEK_CHART');
+    tick(100);
+    expect(repository.save).toHaveBeenCalledTimes(1);
+    expect(advance).toHaveBeenCalledTimes(1);
+    expect(component.store.speed).toBe('fastest');
+    fixture.destroy();
+  }));
 });

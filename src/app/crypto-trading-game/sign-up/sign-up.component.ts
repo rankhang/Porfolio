@@ -1,9 +1,10 @@
 import { Component, OnInit } from '@angular/core';
 import { Firestore } from '@angular/fire/firestore';
-import { FormBuilder, FormControl, FormControlName, FormGroup, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { getAuth, createUserWithEmailAndPassword, Auth, getAdditionalUserInfo, UserCredential } from "firebase/auth";
-import { addDoc, collection, doc, DocumentData, DocumentReference, getFirestore, getDoc, writeBatch, WriteBatch } from 'firebase/firestore';
+import { createUserWithEmailAndPassword, getAuth } from "firebase/auth";
+import { collection, doc, getDoc, getFirestore, writeBatch, WriteBatch } from 'firebase/firestore';
+import { NgToastService } from 'ng-angular-popup';
 import { CoinService } from 'src/app/coin.service';
 import { initializeFirebase } from 'src/app/firebase/initialize-firebase';
 import { GenerateRandomNum } from 'src/app/generate-random-number.service';
@@ -13,7 +14,6 @@ import { User } from 'src/app/models/users.model';
 import { Name } from 'src/app/name';
 import { WalletService } from 'src/app/wallet.service';
 import { PasswordValidator } from './PasswordValidator';
-import { NgToastService } from 'ng-angular-popup';
 
 @Component({
   selector: 'app-sign-up',
@@ -97,7 +97,7 @@ export class SignUpComponent implements OnInit {
         
         aCoin.valueLast365Days[0] = aCoin.price;
 
-        for(let day = 1 ; day < 368; day++){ // always make sure the value of the next day generated based on the price of the previous day
+        for(let day = 1 ; day < 365; day++){ // always make sure the value of the next day generated based on the price of the previous day
           aCoin.valueLast365Days[day] = GenerateRandomNum.getRandomNumBasedOnAnInt(aCoin.valueLast365Days[day-1], GenerateRandomNum.TRIPLE_MODE);
         }
         
@@ -109,7 +109,7 @@ export class SignUpComponent implements OnInit {
 
         //Create average value for each month
         let year = 2021;
-        let dayPointer = 366; // keep track the day
+        let dayPointer = 365; // keep track the day
         
         for(let m = 12 ; m > 0; m--){
           let monthAverage = 0;
@@ -126,8 +126,6 @@ export class SignUpComponent implements OnInit {
         }
        
 
-
-
         batch.set(doc(userDocRef, "Coins", CoinService.coinName[i]),{
           name: aCoin.name,
           initialPrice: aCoin.price,
@@ -135,7 +133,6 @@ export class SignUpComponent implements OnInit {
           valueLast365Days: aCoin.valueLast365Days,
           valueAYear: aCoin.valueAYear
         });
-
 
         
       }
@@ -147,8 +144,6 @@ export class SignUpComponent implements OnInit {
         if(ownedWallet.walletName == Name.ExchangeWallet){
           ownedWallet.isPurchased = true;
         }
-
-
 
         //Set up wallets to database
         batch.set(doc(userDocRef, "Wallets", WalletService.walletName[walletIndex]),{
@@ -172,8 +167,6 @@ export class SignUpComponent implements OnInit {
    }
    return result;
   } 
-
-
 
   
 }

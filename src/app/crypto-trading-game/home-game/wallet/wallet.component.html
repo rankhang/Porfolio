@@ -146,13 +146,13 @@
                                 </div>
 
                                 <div class="pt-2">
-                                  <div class="alert alert-danger" role="alert" *ngIf="quantity > selectedOwnedCoinInTheWallet.amount">
+                                  <div class="alert alert-danger" role="alert" *ngIf="quantity != null && quantity > selectedOwnedCoinInTheWallet.amount">
                                     Not Enough Fund
                                   </div>
                                 </div>
 
                                 <div class="pt-2">
-                                  <div class="alert alert-danger" role="alert" *ngIf="quantity <= 0 && quantity != null">
+                                  <div class="alert alert-danger" role="alert" *ngIf="quantity != null && quantity <= 0">
                                     Invalid coin quantity
                                   </div>
                                 </div>

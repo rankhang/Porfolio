@@ -1,12 +1,10 @@
-import { TradingService } from 'src/app/trading.service';
+import { GameStore } from 'src/app/crypto-trading-game/game-store.service';
 import { NgToastService } from 'ng-angular-popup';
-import { User } from 'firebase/auth';
 import { OwnedWallet } from 'src/app/models/ownedWallet.model';
 import { Name } from 'src/app/name';
 import { Coins } from 'src/app/models/coins.model';
 import { configureViews } from 'src/app/testing/configure-views';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-
 import { ReviewOrderModalComponent } from './review-order-modal.component';
 
 describe('ReviewOrderModalComponent', () => {
@@ -29,14 +27,14 @@ describe('ReviewOrderModalComponent', () => {
   });
 
   it('keeps the order and balance intact when a write fails', async () => {
-    const trading = spyOn(TestBed.inject(TradingService), 'execute').and.rejectWith(new Error('offline'));
+    const trading = spyOn(TestBed.inject(GameStore), 'execute').and.rejectWith(new Error('offline'));
     const toast = TestBed.inject(NgToastService);
     spyOn(toast, 'success');
     spyOn(toast, 'error');
     spyOn(component.completed, 'emit');
     component.ownedWallet = [new OwnedWallet(Name.ExchangeWallet, 0, [], true, 60, 'test', 12)];
     component.quantity = 5;
-    component.user = {uid: 'test'} as User;
+
     await Promise.all([component.onPlaceOrderClicked(), component.onPlaceOrderClicked()]);
     expect(trading).toHaveBeenCalledTimes(1);
     expect(component.ownedWallet[0].balance).toBe(60);

@@ -17,6 +17,28 @@ Open http://localhost:4200/. The application uses the Firebase project configure
 in `src/environments`. Use a dedicated development project for manual testing.
 The automated checks below use test data.
 
+## Game architecture
+
+The game lives in `src/app/crypto-trading-game`. Angular creates one
+`GameStore` for each visit to the game screen. The screen subscribes to
+`view$` through the async pipe. Child dialogs call store methods, and leaving
+the screen stops its RxJS timer.
+
+- `GameRepository` loads and saves the session and handles cash transfers and
+  wallet purchases. `TradingService` handles trades and moving coin holdings.
+- `SimulationService` advances the clock, updates wallet prices and records
+  daily closes and monthly averages regardless of the visible chart.
+- `chartSeries` produces chart data from the selected coin and period.
+  Daily charts show the latest 24 hourly quotes. Week and month charts use
+  completed days. The annual chart shows completed months.
+- Portfolio totals are derived from wallet holdings. The store reuses wallet
+  objects so open dialogs keep their selection. Consumers that need a
+  historical snapshot should copy the data before the next tick.
+
+Older game records can contain three extra daily values. The loader takes
+the first 365 values to preserve the closing price at index 364 used by the
+original simulation. The next save writes the normalized history.
+
 ## Verification
 
 ```sh

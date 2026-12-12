@@ -1,10 +1,8 @@
-import { Component, ElementRef, EventEmitter, Input, Output } from '@angular/core';
-import { User } from 'firebase/auth';
-import { Firestore } from 'firebase/firestore';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { GameStore } from 'src/app/crypto-trading-game/game-store.service';
 import { Coins } from 'src/app/models/coins.model';
 import { OwnedWallet } from 'src/app/models/ownedWallet.model';
 import { Name } from 'src/app/name';
-import { TradingService } from 'src/app/trading.service';
 import { NgToastService } from 'ng-angular-popup';
 
 @Component({
@@ -22,16 +20,10 @@ export class ReviewOrderModalComponent {
   @Input() selectedCoinInTheWallet!: Coins;
   @Input() chosenWallet!: OwnedWallet;
 
-  @Input() day!: number;
-  @Input() month!: number;
-  @Input() year!: number;
-
-  @Input() db!: Firestore;
-  @Input() user!: User | null;
   @Output() completed = new EventEmitter<void>();
   isLoading = false;
 
-  constructor(private element: ElementRef, private trading: TradingService, private toast: NgToastService) {}
+  constructor(private store: GameStore, private toast: NgToastService) {}
 
   async onPlaceOrderClicked() {
     if (this.isLoading) return;
@@ -40,17 +32,13 @@ export class ReviewOrderModalComponent {
       const exchange = this.ownedWallet.find(wallet => wallet.walletName === Name.ExchangeWallet);
       const side = this.tradeOption;
       const coin = side === 'buy' ? this.selectedCoin : this.selectedCoinInTheWallet;
-      if (!exchange || !this.user || !coin || (side !== 'buy' && side !== 'sell')) {
+      if (!exchange || !coin || (side !== 'buy' && side !== 'sell')) {
         throw new Error('Please select an order.');
       }
-      const transaction = await this.trading.execute(this.db, this.user.uid, exchange, this.chosenWallet, {
+      await this.store.execute({
         side, coin: coin.name, price: coin.last24HoursValue[23],
-        quantity: this.quantity, spend: this.moneyAmountToBuyCoinFraction,
-        day: this.day, month: this.month, year: this.year
-      });
-      this.element.nativeElement.dispatchEvent(new CustomEvent('updateExchangeBalance', {
-        bubbles: true, detail: {data: exchange.balance, transaction}
-      }));
+        quantity: this.quantity, spend: this.moneyAmountToBuyCoinFraction
+      }, this.chosenWallet);
       this.completed.emit();
       this.toast.success({detail: 'Trade succeeded', duration: 3000});
     } catch (error) {
