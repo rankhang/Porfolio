@@ -1,3 +1,4 @@
+import { configureViews } from 'src/app/testing/configure-views';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { GameSettingComponent } from './game-setting.component';
@@ -7,10 +8,7 @@ describe('GameSettingComponent', () => {
   let fixture: ComponentFixture<GameSettingComponent>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      declarations: [ GameSettingComponent ]
-    })
-    .compileComponents();
+    await configureViews();
 
     fixture = TestBed.createComponent(GameSettingComponent);
     component = fixture.componentInstance;

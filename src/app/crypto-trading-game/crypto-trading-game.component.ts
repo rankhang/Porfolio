@@ -1,3 +1,5 @@
+import { take } from 'rxjs';
+import { FirebaseError } from 'firebase/app';
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
@@ -22,76 +24,43 @@ export class CryptoTradingGameComponent implements OnInit {
   errorMessage: string= "";
   errorCode: string = "";
   solutionText: string = "";
-  isLoggedIn : boolean = false;
-  route: Router;
   private db = getFirestore(initializeFirebase.initialize());
-  private auth = getAuth();
-  private user = this.auth.currentUser;
-  isLoading = true;
-  version = environment.VERSION
-  
+  isLoading = false;
+  version = environment.VERSION;
   topScorer: TopScorer[] = [];
 
-  constructor(private authService: AuthService, fb: FormBuilder, route: Router, private dialogRef: MatDialog) {
-    this.getTopScorerData();
-    
-    if(this.user?.email != null || this.user?.email != undefined || this.isLoggedIn){
-      this.isLoggedIn = true;
-      route.navigate(['game/home']);
-    }
-    
-    
-    
-
-    this.route = route;
-
+  constructor(private authService: AuthService, fb: FormBuilder, private route: Router, private dialogRef: MatDialog) {
     this.signInForm = fb.group({
       'email' : ['', Validators.compose([Validators.required, Validators.email])],
       'password' : ['',Validators.required]
     })
    }
 
-  ngOnInit(): void {
+  ngOnInit() {
+    this.authService.user$.pipe(take(1)).subscribe(user => {
+      if (user) this.route.navigateByUrl('/game/home');
+      else this.getTopScorerData();
+    });
   }
 
-  async onSignInSubmit(form: FormGroup){
-    if(this.signInForm.valid){
-      
-        this.errorMessage = await this.authService.signIn(form);
-        
-        
-        
-        if(this.errorMessage == "Logged In Success"){
-          this.route.navigate(['game/home'])
-        }else{
-          if(this.errorMessage =="Firebase: Error (auth/wrong-password)."){
-            this.errorMessage = "You've entered wrong email or password"
-            this.solutionText = "Please try again";
-          }else if(this.errorMessage =="Firebase: Access to this account has been temporarily disabled due to many failed login attempts. You can immediately restore it by resetting your password or you can try again later. (auth/too-many-requests)."){
-            this.errorMessage = "Access to this account has been temporarily disabled due to many failed login attempts"
-            this.solutionText = "Please try again later";
-          }else if(this.errorMessage =="Firebase: Error (auth/user-not-found)."){
-            this.errorMessage = "Not found profile"
-            this.solutionText = "Please create an account before playing";
-          }
-          this.dialogRef.open(ErrorMessageModalComponent,{
-            data: {
-              errorCode: "Login Failed",
-              errorMessage: this.errorMessage,
-              errorSolution: this.solutionText
-            }
-          });
-          
+  async onSignInSubmit(form: FormGroup) {
+    if (form.invalid || this.isLoading) return;
+    this.isLoading = true;
+    try {
+      await this.authService.signIn(form.value.email, form.value.password);
+      await this.route.navigateByUrl('/game/home');
+    } catch (error) {
+      const limited = error instanceof FirebaseError && error.code === 'auth/too-many-requests';
+      this.dialogRef.open(ErrorMessageModalComponent, {
+        data: {
+          errorCode: 'Login failed',
+          errorMessage: limited ? 'Too many attempts.' : 'Could not sign in.',
+          errorSolution: limited ? 'Please try again later.' : 'Check your credentials and connection.'
         }
-          
-          
-        
-      
-     
-     
-      
+      });
+    } finally {
+      this.isLoading = false;
     }
-    
   }
 
   async getTopScorerData(){
@@ -107,49 +76,9 @@ export class CryptoTradingGameComponent implements OnInit {
       this.topScorer.sort((a,b) => b.score - a.score);
       
       
-      this.isLoading = false;
-    }catch(e){
-      console.log("Failed to load top scorer " + e);
+    } catch {
+      // Leaderboard availability must never block sign-in.
+      this.topScorer = [];
     }
-    
-    
-
   }
-
-
-
-
-
-  // async signIn(form: FormGroup){
-  //   const auth = getAuth();
-  //   await signInWithEmailAndPassword(auth, form.value.email, form.value.password)
-  //   .then((userCredential) => {
-  //     // Signed in 
-  //     const user = userCredential.user;
-  //     // ...
-  //     this.isLoggedIn = true;
-    
-  //     console.log("Logged In");
-  //     this.route.navigate(['game'])
-      
-  //   })
-  //   .catch((error) => {
-  //      this.errorCode = error.code;
-  //     this.errorMessage = error.message;
-  //   });
-  // }
-
-
-
-  // signOut(){
-  //   const auth = getAuth();
-  //   signOut(auth).then(() => {
-  //     // Sign-out successful.
-  //     this.isLoggedIn = false;
-  //     this.route.navigate(['game'])
-  //   }).catch((error) => {
-  //     // An error happened.
-  //   });
-  // }
-
 }

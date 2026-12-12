@@ -51,7 +51,6 @@ export class BuyCoinModalComponent implements OnInit{
   
   walletControl = new FormControl('');
   coinControl = new FormControl('');
-  usAmount!: string;
 
 
   constructor() {
@@ -87,13 +86,6 @@ export class BuyCoinModalComponent implements OnInit{
 
 
   //END TEST
-  updateUSAmount(event: any) { 
-    this.usAmount = event.target.value;
-    this.moneyAmountToBuyCoinFraction = parseFloat(this.moneyAmountToBuyCoinFraction);
-   }
-  
-
-  
   quantityInputClicked(){
     this.moneyAmountToBuyCoinFraction =  null;
   }

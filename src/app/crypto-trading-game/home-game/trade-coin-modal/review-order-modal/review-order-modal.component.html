@@ -8,7 +8,7 @@
           <div class="row">
             <h2 class="modal-title col-6" id="reviewOrderCoinModalLabel">Review Order</h2>
             <h3 class="col-3">{{tradeOption!="sell"?selectedCoin.name:selectedCoinInTheWallet==null?"":selectedCoinInTheWallet.name}}</h3>
-            <img class="col-2" height="40px" src="../../assets/game/coins/{{tradeOption!='sell'?selectedCoin.name.toLowerCase():selectedCoinInTheWallet == null?'':selectedCoinInTheWallet.name.toLowerCase()}}.png">
+            <img *ngIf="tradeOption === 'sell' ? selectedCoinInTheWallet && selectedCoinInTheWallet.name : selectedCoin.name" class="col-2" height="40px" src="../../assets/game/coins/{{tradeOption!='sell'?selectedCoin.name.toLowerCase():selectedCoinInTheWallet == null?'':selectedCoinInTheWallet.name.toLowerCase()}}.png">
             <app-price [selectedCoin]="tradeOption!='sell'?selectedCoin:(selectedCoinInTheWallet==null?selectedCoin:selectedCoinInTheWallet)">
             </app-price>
           </div>

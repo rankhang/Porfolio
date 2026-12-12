@@ -1,3 +1,4 @@
+import { configureViews } from 'src/app/testing/configure-views';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { WalletComponent } from './wallet.component';
@@ -7,10 +8,7 @@ describe('WalletComponent', () => {
   let fixture: ComponentFixture<WalletComponent>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      declarations: [ WalletComponent ]
-    })
-    .compileComponents();
+    await configureViews();
 
     fixture = TestBed.createComponent(WalletComponent);
     component = fixture.componentInstance;

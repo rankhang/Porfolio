@@ -1,3 +1,4 @@
+import { configureViews } from 'src/app/testing/configure-views';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { ChatbotComponent } from './chatbot.component';
@@ -7,10 +8,7 @@ describe('ChatbotComponent', () => {
   let fixture: ComponentFixture<ChatbotComponent>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      declarations: [ ChatbotComponent ]
-    })
-    .compileComponents();
+    await configureViews();
 
     fixture = TestBed.createComponent(ChatbotComponent);
     component = fixture.componentInstance;

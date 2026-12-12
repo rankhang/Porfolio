@@ -14,7 +14,7 @@
 
   <div class="row pt-3">
     <div class="col-2">
-      <img height="50px" src="../../assets/game/coins/{{coin.name.toLowerCase()}}.png">
+      <img *ngIf="coin.name" height="50px" src="../../assets/game/coins/{{coin.name.toLowerCase()}}.png">
       {{coin.name}}
     </div>
     
@@ -27,7 +27,7 @@
               <div class="col">
                 <app-price [arrowFontSize]="'small'" 
                             [fontSize]="'large'" 
-                            [selectedCoin]="coins[selectedCoinIndex]" 
+                            [selectedCoin]="coin"
                             [chosenChart]="chosenChart" 
                             ></app-price>
               </div>

@@ -44,7 +44,12 @@ export class GameSettingComponent implements OnInit {
     
     
     if (event.target.files && event.target.files[0]) {
-      var reader = new FileReader();
+      const file = event.target.files[0];
+      if (file.size > 5 * 1024 * 1024 || !['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) {
+        this.toast.error({detail: 'Choose a JPEG, PNG, WebP or GIF up to 5 MB.'});
+        return;
+      }
+      const reader = new FileReader();
 
       reader.readAsDataURL(event.target.files[0]); // read file as data url
 
@@ -76,97 +81,28 @@ export class GameSettingComponent implements OnInit {
   }
   
 
-  onChangeSubmit(form: any){
+  async onChangeSubmit(form: {fname?: string; lname?: string}) {
+    if (!this.user || this.isLoading) return;
     this.isLoading = true;
-    //If new pic is uploaded
-    this.uploadNewPic();
-    //If last or first name updated
-    this.updateName(form);
-    
-  }
-
-  async toastMessage(){
-    this.toast.success({detail:'Changed successfully'});
-  }
-
-  async updateName(form: any){
-    
-    const userColRef = collection(getFirestore(this.firebaseApp), "User");
-    const userDocRef = doc(userColRef, this.user!.uid);
-
-
-    if(form.fname != ''){
-      await updateDoc(userDocRef, {
-        fname: form.fname
-      }).then((e)=>{
-        this.toastMessage();
-        this.isLoading = false; 
-      }).catch(()=>{
-        this.toast.error({detail:'Update failed'})
-      });
-    }
-    if(form.lname != ''){
-      
-      await updateDoc(userDocRef, {
-        lname: form.lname
-      }).then((e)=>{
-        this.toastMessage();
-        this.isLoading = false; 
-      }).catch(()=>{
-        this.toast.error({detail:'Update failed', duration: 500})
-      });
-    }
-  }
-
-  async uploadNewPic(){
-    if(this.isUploadNewPic){
-      const storage = getStorage(this.firebaseApp);
-      this.storageRef = ref(storage, this.user?.email + '/profilePicture/' + this.user?.uid);
-      try{
-        await uploadString(this.storageRef, this.imagePath, 'data_url').then((snapshot) => {
-          
-          // Get the download URL
-            getDownloadURL(this.storageRef)
-            .then((url) => {
-              this.toastMessage();
-              this.isLoading = false;
-              // this.profilePicUrl = url;
-              updateProfile(this.user!, {
-                photoURL: url
-              }).catch((e)=>{
-                console.log(e);
-              });
-              
-              
-            })
-            .catch((error) => {
-              // A full list of error codes is available at
-              // https://firebase.google.com/docs/storage/web/handle-errors
-              switch (error.code) {
-                case 'storage/object-not-found':
-                  
-                  break;
-                case 'storage/unauthorized':
-                  // User doesn't have permission to access the object
-                  
-                  break;
-                case 'storage/canceled':
-                  // User canceled the upload
-                  
-                  break;
-                case 'storage/unknown':
-                  // Unknown error occurred, inspect the server response
-                  
-                  break;
-              }
-            });
-              });
-      }catch(e){
-        this.toast.error({detail:'Upload failed' + e});
+    try {
+      const changes: {fname?: string; lname?: string} = {};
+      if (form.fname?.trim()) changes.fname = form.fname.trim();
+      if (form.lname?.trim()) changes.lname = form.lname.trim();
+      if (Object.keys(changes).length) {
+        await updateDoc(doc(this.db, 'User', this.user.uid), changes);
       }
+      if (this.isUploadNewPic) {
+        const storage = getStorage(this.firebaseApp);
+        const picture = ref(storage, this.user.email + '/profilePicture/' + this.user.uid);
+        await uploadString(picture, this.imagePath, 'data_url');
+        await updateProfile(this.user, {photoURL: await getDownloadURL(picture)});
+      }
+      this.onCloseClicked();
+      this.toast.success({detail: 'Profile updated'});
+    } catch (error) {
+      this.toast.error({detail: 'Profile update failed', summary: String(error)});
+    } finally {
+      this.isLoading = false;
     }
-    
-    
   }
-
 }

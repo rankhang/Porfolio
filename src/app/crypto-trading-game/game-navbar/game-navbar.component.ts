@@ -27,7 +27,7 @@ export class GameNavbarComponent implements OnInit , OnChanges{
                     "rgb(182, 118, 128)",
                     "rgb(240, 6, 6)"]
   color : string = "";
-  constructor() { 
+  constructor(private authService: AuthService) {
     this.getColorBasedOnMode();
   }
   ngOnChanges(changes: SimpleChanges): void {
@@ -53,7 +53,6 @@ export class GameNavbarComponent implements OnInit , OnChanges{
   }
 
   logout(){
-    let authService = new AuthService();
-    authService.signOut();
+    this.authService.signOut();
   }
 }

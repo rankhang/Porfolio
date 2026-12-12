@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { Route, Router } from '@angular/router';
 import { getAuth } from 'firebase/auth';
-import {doc, getFirestore, updateDoc } from 'firebase/firestore';
+import {doc, getFirestore, runTransaction } from 'firebase/firestore';
 import { initializeFirebase } from 'src/app/firebase/initialize-firebase';
 import { NgToastService } from 'ng-angular-popup';
 
@@ -36,12 +36,14 @@ export class GameModeComponent implements OnInit {
     const db = getFirestore(initializeFirebase.initialize());
     const user = auth.currentUser;
     try{
-      const docRef = await updateDoc(doc(db, "User", user!.uid),{
-      accountBalance: this.balance,
-      mode: this.modeString
+      const ref = doc(db, 'User', user!.uid);
+      await runTransaction(db, async tx => {
+        const profile = await tx.get(ref);
+        if (!profile.exists()) throw new Error('Missing profile');
+        if (!profile.get('mode')) tx.update(ref, {accountBalance: this.balance, mode: this.modeString});
       });
       this.isLoading = false;
-      this.toast.success({detail:"Create Account Succeeded",summary:"Please log in to start.", duration:3000})
+      this.toast.success({detail:"Create Account Succeeded",summary:"Ready to play.", duration:3000})
       this.router.navigate(['/game/home']);
     }catch(e){
       this.isLoading = false;

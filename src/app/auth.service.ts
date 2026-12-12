@@ -1,56 +1,24 @@
-import { Injectable } from "@angular/core";
-import { FormGroup } from "@angular/forms";
-import { Router } from "@angular/router";
-import { browserSessionPersistence, getAuth, setPersistence, signInWithEmailAndPassword, signOut } from "firebase/auth";
+import { Injectable } from '@angular/core';
+import { Router } from '@angular/router';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, User } from 'firebase/auth';
+import { Observable } from 'rxjs';
+import { initializeFirebase } from './firebase/initialize-firebase';
 
 @Injectable()
-export class AuthService{
-    static isLoggedIn = false;
-    errorMessage: string= "";
-    errorCode: string = "";
-    route: Router | undefined;
+export class AuthService {
+  private readonly auth = getAuth(initializeFirebase.initialize());
+  readonly user$ = new Observable<User | null>(subscriber =>
+    onAuthStateChanged(this.auth, user => subscriber.next(user), error => subscriber.error(error))
+  );
 
-    constructor(){
-        //this.route = route;
-    }
+  constructor(private router: Router) {}
 
-    isAuthenticated(){
-        return AuthService.isLoggedIn;
-    }
+  signIn(email: string, password: string) {
+    return signInWithEmailAndPassword(this.auth, email, password);
+  }
 
-
-    async signIn(form: FormGroup): Promise<string>{
-        
-        const auth = getAuth();
-        await signInWithEmailAndPassword(auth, form.value.email, form.value.password)
-        .then((userCredential) => {
-          // Signed in 
-          const user = userCredential.user;
-          // ...
-          AuthService.isLoggedIn = true;
-        
-          
-          this.errorMessage = "Logged In Success";
-          return  this.errorMessage;
-        })
-        .catch((error) => {
-          this.errorCode = error.code;
-          this.errorMessage = error.message;
-          return  this.errorMessage;
-        });
-         return this.errorMessage;;
-      }
-
-
-    async signOut(){
-    const auth = getAuth();
-    await signOut(auth).then(() => {
-        // Sign-out successful.
-        AuthService.isLoggedIn = false;
-        console.log("Signed out");
-        this.route?.navigate(['game'])
-    }).catch((error) => {
-        // An error happened.
-    });
-    }
+  async signOut() {
+    await signOut(this.auth);
+    await this.router.navigateByUrl('/game');
+  }
 }

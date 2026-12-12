@@ -1,3 +1,5 @@
+import { CommonModule } from '@angular/common';
+import { RouterModule } from '@angular/router';
 import { NgModule } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 
@@ -7,7 +9,6 @@ import { NavBarComponent } from './nav-bar/nav-bar.component';
 import { AboutComponent } from './about/about.component';
 
 import { ContactComponent } from './contact/contact.component';
-import { ResumeComponent } from './resume/resume.component';
 import { HomepageComponent } from './homepage/homepage.component';
 import { SocialMediaLinkComponent } from './social-media-link/social-media-link.component';
 import { AddFriendComponent } from './contact/add-friend/add-friend.component';
@@ -15,7 +16,6 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 
 import { AngularFireModule} from '@angular/fire/compat'
 import { AngularFireDatabaseModule } from '@angular/fire/compat/database';
-import  {MatCurrencyFormatModule} from 'mat-currency-format';
 import {ClipboardModule} from '@angular/cdk/clipboard';
 //For AWS Amplify
 // import { AWSLexV2Provider } from '@aws-amplify/interactions';
@@ -64,7 +64,6 @@ import {MatCardModule} from '@angular/material/card';
 import { NgChartsModule } from 'ng2-charts';
 import { GameNavbarComponent } from './crypto-trading-game/game-navbar/game-navbar.component';
 import { GameModeComponent } from './crypto-trading-game/game-mode/game-mode.component';
-import { MdbRangeModule } from 'mdb-angular-ui-kit/range';
 import { WalletComponent } from './crypto-trading-game/home-game/wallet/wallet.component';
 import { StoreComponent } from './crypto-trading-game/home-game/store/store.component';
 import { BuyCoinModalComponent } from './crypto-trading-game/home-game/trade-coin-modal/trade-coin-modal.component';
@@ -72,12 +71,11 @@ import { ReviewOrderModalComponent } from './crypto-trading-game/home-game/trade
 import { PriceComponent } from './crypto-trading-game/price/price.component';
 import { Ng2SearchPipeModule } from 'ng2-search-filter';
 import { MatSelectModule } from '@angular/material/select';
-import { MatSelectSearchModule } from 'mat-select-search';
 import { ExchangeWalletComponent } from './crypto-trading-game/home-game/exchange-wallet/exchange-wallet.component';
 import { LoadingScreenComponent } from './loading-screen/loading-screen.component';
 import { AddFundModalComponent } from './crypto-trading-game/add-fund-modal/add-fund-modal.component';
 import { NgToastModule } from 'ng-angular-popup';
-import { TooltipModule } from 'ng2-tooltip-directive';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { GameSettingComponent } from './crypto-trading-game/home-game/game-setting/game-setting.component';
 import { ChatbotComponent } from './chatbot/chatbot.component';
 import { MulticolorAnimationBackgroundComponent } from './multicolor-animation-background/multicolor-animation-background.component';
@@ -139,7 +137,6 @@ import { AppsListComponent } from './apps-list/apps-list.component';
     NavBarComponent,
     AboutComponent,
     ContactComponent,
-    ResumeComponent,
     HomepageComponent,
     SocialMediaLinkComponent,
     AddFriendComponent,
@@ -166,10 +163,38 @@ import { AppsListComponent } from './apps-list/apps-list.component';
     AppsListComponent
   ],
   imports: [
-    BrowserModule,
-    AppRoutingModule,
+    CommonModule,
+    RouterModule,
     FormsModule,
     ReactiveFormsModule,
+    ScrollingModule,
+    MatToolbarModule,
+    MatListModule,
+    MatDividerModule,
+    MatButtonModule,
+    MatIconModule,
+    MatMenuModule,
+    MatProgressSpinnerModule,
+    MatCardModule,
+    NgChartsModule,
+    MatButtonToggleModule,
+    MatDialogModule,
+    Ng2SearchPipeModule,
+    MatSelectModule,
+    MatCardModule,
+    ClipboardModule,
+    NgToastModule,
+    MatTooltipModule
+  ],
+  exports: [AppComponent]
+})
+export class AppViewsModule {}
+
+@NgModule({
+  imports: [
+    BrowserModule,
+    AppRoutingModule,
+    AppViewsModule,
     AngularFireModule.initializeApp(environment.firebase),
    AngularFireDatabaseModule,
     provideFirebaseApp(() => initializeApp(environment.firebase)),
@@ -183,27 +208,6 @@ import { AppsListComponent } from './apps-list/apps-list.component';
     provideRemoteConfig(() => getRemoteConfig()),
     provideStorage(() => getStorage()),
     BrowserAnimationsModule,
-    ScrollingModule,
-    MatToolbarModule,
-    MatListModule,
-    MatDividerModule,
-    MatButtonModule,
-    MatIconModule,
-    MatMenuModule,
-    MatProgressSpinnerModule,
-    MatCardModule,
-    NgChartsModule,
-    MdbRangeModule,
-    MatButtonToggleModule,
-    MatDialogModule,
-    Ng2SearchPipeModule,
-    MatSelectModule,
-    MatCardModule,
-    MatSelectSearchModule,
-    MatCurrencyFormatModule,
-    ClipboardModule,
-    NgToastModule,
-    TooltipModule
   ],
   providers: [
     ScreenTrackingService,

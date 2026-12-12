@@ -42,7 +42,7 @@ export class ExchangeWalletComponent implements OnInit {
 
   transactionSort!: TransactionModel[];
   sortType = '';
-  orderNumber!: number[];
+  orderNumber: number[] = [];
 
   @Input() exchangeWalletInvestmentCurrentlyTotal: number = 0;
   @Input() exchangeWalletOriginalInvestment: number = 0;

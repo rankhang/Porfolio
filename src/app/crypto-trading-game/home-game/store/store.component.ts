@@ -2,7 +2,7 @@ import { Component, ElementRef, EventEmitter, Input, OnChanges, OnInit, Output, 
 import { Auth } from '@angular/fire/auth';
 import { MatDialog } from '@angular/material/dialog';
 import { getAuth, User } from 'firebase/auth';
-import { collection, doc, Firestore, getDocs, getFirestore, setDoc, updateDoc } from 'firebase/firestore';
+import { collection, doc, Firestore, getDocs, getFirestore, runTransaction } from 'firebase/firestore';
 import { ErrorMessageModalComponent } from 'src/app/error-message-modal/error-message-modal.component';
 import { initializeFirebase } from 'src/app/firebase/initialize-firebase';
 import { OwnedCoin } from 'src/app/models/ownedCoin.model';
@@ -64,45 +64,31 @@ export class StoreComponent implements OnInit{
 
   async onBuyButtonClicked(walletIndex: number){
     
-    const docRef = doc(this.db, "User", this.user!.uid);
-    const walletColRef = collection(docRef, "Wallets");
-    const walletDocRef = doc(walletColRef, this.wallets[walletIndex].name)
-
-    // Set the "isPurchased" field of the wallet
-    await updateDoc(walletDocRef, {
-      isPurchased: true
-    }).then(async ()=>{
-      let dummyBalance = 0
-      for(let index = 0; index < this.wallets.length; index++){
-        if(this.wallets[walletIndex].name == this.ownedWallets[index].walletName){
-          this.ownedWallets[index].isPurchased = true;
-          dummyBalance = this.accountBalance - this.wallets[walletIndex].price
-          this.accountBalanceChange.emit(dummyBalance);
+    const item = this.wallets[walletIndex];
+    const wallet = this.ownedWallets.find(entry => entry.walletName === item.name);
+    if (!wallet || !this.user) return;
+    const user = doc(this.db, 'User', this.user.uid);
+    const ref = doc(user, 'Wallets', item.name);
+    try {
+      const cash = await runTransaction(this.db, async tx => {
+        const remaining = (await tx.get(user)).get('accountBalance') - item.price;
+        if (!Number.isFinite(remaining) || remaining < 0 || (await tx.get(ref)).get('isPurchased')) {
+          throw new Error('Check your balance and wallet ownership.');
         }
-      }
-
-      //Save account balance to database
-      
-      const userColRef = collection(this.db, "User");
-      const userDocRef = doc(userColRef, this.user!.uid);
-      await updateDoc(userDocRef,{
-        accountBalance: dummyBalance
+        tx.update(ref, {isPurchased: true});
+        tx.update(user, {accountBalance: remaining});
+        return remaining;
       });
-
-      //
-      //CLose the modal
-      let el: HTMLElement = this.closeButton.nativeElement as HTMLElement;
-      setTimeout(()=> el.click(), 1);
-      
-      this.dialogRef.open(ErrorMessageModalComponent,{
-        data: {
-          errorCode: "Thank you for your purchase!",
-          errorMessage: `You have successfully purchased the ${this.wallets[walletIndex].name}.`,
-          errorSolution: "Now you can transfer your coins to the wallet!"
-        }
+      wallet.isPurchased = true;
+      this.accountBalanceChange.emit(cash);
+      this.closeButton.nativeElement.click();
+      this.dialogRef.open(ErrorMessageModalComponent, {
+        data: {errorCode: 'Purchase complete', errorMessage: item.name, errorSolution: ''}
       });
-    });
-
+    } catch (error) {
+      this.dialogRef.open(ErrorMessageModalComponent, {
+        data: {errorCode: 'Purchase failed', errorMessage: String(error), errorSolution: ''}
+      });
+    }
   }
-
 }

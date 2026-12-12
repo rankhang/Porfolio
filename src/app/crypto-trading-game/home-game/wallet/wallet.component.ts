@@ -1,3 +1,5 @@
+import { TradingService } from 'src/app/trading.service';
+import { SharedService } from 'src/app/shared.service';
 import { AfterViewChecked, AfterViewInit, Component, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core';
 import { OwnedWallet } from 'src/app/models/ownedWallet.model';
 import {ScrollingModule} from '@angular/cdk/scrolling';
@@ -49,7 +51,7 @@ export class WalletComponent implements OnInit {
     
   }
 
-  constructor(private dialogRef: MatDialog, private toast: NgToastService){
+  constructor(private trading: TradingService, private shared: SharedService, private toast: NgToastService){
     
   }
 
@@ -81,155 +83,21 @@ export class WalletComponent implements OnInit {
   }
 
 
-  //Updata database when after completed the transfer
-  async updateWalletDataInDB(walletName: string, wallet: OwnedWallet, needUpdateCoin: OwnedCoin, task: string){
-    const userColRef = collection(this.db, "User");
-    const userDocRef = doc(userColRef, this.user!.uid);
-    const walletColRef = collection(userDocRef, "Wallets");
-    const walletDocRef = doc(walletColRef, walletName);
-    const coinContainColRef = collection(walletDocRef, "CoinsContain");
-    const coinContainDocRef = doc(coinContainColRef, needUpdateCoin.coinName);
-    try{
-      try{
-        await updateDoc(walletDocRef, {
-          currentCapacity: wallet.currentCapacity //update capacity
-        });
-      }catch(e){
-        console.log("Failed to update capacity");
-        
-      }
-  
-  
-      if(task == "update"){ 
-        try{
-          await updateDoc(coinContainDocRef, {
-            amount: needUpdateCoin.amount,
-            totalInvestment: needUpdateCoin.totalInvestment,
-            currentPrice: needUpdateCoin.currentPrice,
-            coinName: needUpdateCoin.coinName
-          });
-        }catch(e){
-          console.log("Failed to transfer coin " + e);
-        }
-      }else if(task == 'remove'){ //Remove
-        try{
-          await deleteDoc(coinContainDocRef);
-        }catch(e){
-          console.log("Failed to remove coin " + e);
-        }
-      }else if(task == 'setNew'){ // Set new doc
-        await setDoc(coinContainDocRef,{
-          amount: needUpdateCoin.amount,
-          totalInvestment: needUpdateCoin.totalInvestment,
-          currentPrice: needUpdateCoin.currentPrice,
-          coinName: needUpdateCoin.coinName
-        })
-      }
-      this.isLoading = false;
-      this.toast.success({detail:"Transfer Succeeded",duration:5000,summary:"The coin has been sent."})
-    }catch(e){
-      this.isLoading = false;
-      this.toast.error({detail:"Send Failed", duration: 5000, summary:"Please try again."})
-    }
-    
-  }
-
-
-  
-
-  onSendClicked(){
+  async onSendClicked() {
+    if (this.isLoading) return;
     this.isLoading = true;
-    //Get more information about the coin
-    for(let coinIndex = 0; coinIndex < this.coins.length; coinIndex++){
-      if(this.selectedOwnedCoinInTheWallet.coinName == this.coins[coinIndex].name){
-        this.selectedCoinInTheWallet = this.coins[coinIndex];
-        break;
-      }
+    try {
+      const target = this.ownedWallets.find(wallet => wallet.addressId === this.walletAddressInput);
+      if (!this.user || !target || !target.isPurchased) throw new Error('Invalid destination');
+      await this.trading.transfer(this.db, this.user.uid, this.chosenWallet, target,
+        this.selectedOwnedCoinInTheWallet.coinName, this.quantity);
+      this.shared.sendClickEvent();
+      this.onCloseClicked();
+      this.toast.success({detail: 'Transfer succeeded'});
+    } catch (error) {
+      this.toast.error({detail: 'Transfer failed', summary: String(error)});
+    } finally {
+      this.isLoading = false;
     }
-    
-    
-    //Find total investment for the transfered amount
-    let totalInvesmenetInDestinationWallet = this.quantity * this.selectedOwnedCoinInTheWallet.totalInvestment / this.selectedOwnedCoinInTheWallet.amount;
-    //Find wallet address to match with the address input
-    for(let walletIndex = 0; walletIndex < this.ownedWallets.length; walletIndex++){
-      //** UPDATE DESTINATION WALLET */
-      if(this.ownedWallets[walletIndex].addressId 
-        === this.walletAddressInput 
-        && this.ownedWallets[walletIndex].isPurchased 
-        && this.ownedWallets[walletIndex].maxCap != this.ownedWallets[walletIndex].coinsContent.length){ 
-        //If Coin is not exist
-        if(this.ownedWallets[walletIndex].coinsContent.length == 0){//If coin contain length = 0 
-          
-          this.ownedWallets[walletIndex].currentCapacity +=1; //Add capacity
-          let aCoin = new OwnedCoin(this.selectedOwnedCoinInTheWallet.coinName, this.quantity,totalInvesmenetInDestinationWallet ,this.selectedCoinInTheWallet.last24HoursValue[23]);//new coin object
-          this.ownedWallets[walletIndex].coinsContent.push(aCoin) // add the new coin to the destination wallet
-          this.updateWalletDataInDB(this.ownedWallets[walletIndex].walletName,this.ownedWallets[walletIndex], aCoin, 'setNew')
-        }else{
-          let isCoinFound = false;
-          // if the coin already exist in destination wallet
-          for(let coinIndex = 0; coinIndex < this.ownedWallets[walletIndex].coinsContent.length; coinIndex++){
-            //If coin found in the destination wallet, then add more coin to its quantity and update total investment
-            if(this.ownedWallets[walletIndex].coinsContent[coinIndex].coinName == this.selectedOwnedCoinInTheWallet.coinName){
-              //Add quantity
-              this.ownedWallets[walletIndex].coinsContent[coinIndex].amount += this.quantity;
-              //update totalInvestment
-              this.ownedWallets[walletIndex].coinsContent[coinIndex].totalInvestment += totalInvesmenetInDestinationWallet;
-              this.updateWalletDataInDB(this.ownedWallets[walletIndex].walletName,this.ownedWallets[walletIndex], this.ownedWallets[walletIndex].coinsContent[coinIndex], 'update');
-              isCoinFound = true;
-              break;
-            } 
-          }
-          //If coin is not found in the wallet
-          if(!isCoinFound){
-            this.ownedWallets[walletIndex].currentCapacity +=1; //Add capacity
-            let aCoin = new OwnedCoin(this.selectedOwnedCoinInTheWallet.coinName, this.quantity,totalInvesmenetInDestinationWallet ,this.selectedCoinInTheWallet.last24HoursValue[23]);//new coin object
-            this.ownedWallets[walletIndex].coinsContent.push(aCoin) // add the new coin to the destination wallet
-            this.updateWalletDataInDB(this.ownedWallets[walletIndex].walletName,this.ownedWallets[walletIndex], aCoin, 'setNew');
-          }
-        }
-        
-      }
-
-      // ***** UPDATE SENT WALLET
-      if(this.ownedWallets[walletIndex].walletName == this.chosenWallet.walletName){
-        for(let coinIndex = 0 ; coinIndex < this.ownedWallets[walletIndex].coinsContent.length; coinIndex++){
-          if(this.ownedWallets[walletIndex].coinsContent[coinIndex].coinName == this.selectedOwnedCoinInTheWallet.coinName){
-            //Update quantity
-            this.ownedWallets[walletIndex].coinsContent[coinIndex].amount -= this.quantity;
-            //Update total investment
-            this.ownedWallets[walletIndex].coinsContent[coinIndex].totalInvestment -= totalInvesmenetInDestinationWallet;
-            this.updateWalletDataInDB(this.ownedWallets[walletIndex].walletName,this.ownedWallets[walletIndex], this.ownedWallets[walletIndex].coinsContent[coinIndex], 'update')
-          }
-          //Remove the wallet of the array if its quantity == 0
-          if(this.ownedWallets[walletIndex].coinsContent[coinIndex].amount == 0){
-            this.ownedWallets[walletIndex].currentCapacity -= 1;
-            this.updateWalletDataInDB(this.ownedWallets[walletIndex].walletName,this.ownedWallets[walletIndex], this.ownedWallets[walletIndex].coinsContent[coinIndex], 'remove')
-            this.ownedWallets[walletIndex].coinsContent.splice(coinIndex, 1); // remove coin
-            
-            
-          }
-        }
-      }
-    }
-
-    
-    
-    
-    
-    // this.dialogRef.open(ErrorMessageModalComponent,{
-    //   data: {
-    //     errorCode: "Transfer Successfully",
-    //     errorMessage: "The coin has been sent to wallet address: " + this.walletAddressInput,
-    //     errorSolution: ""
-    //   }
-    // });
-
-    this.onCloseClicked();
   }
-  
- 
-
-
-
-
 }

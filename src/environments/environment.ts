@@ -30,22 +30,3 @@ export const environment = {
 
 
 // Import the functions you need from the SDKs you need
-import { getApp, getApps, initializeApp } from "firebase/app";
-import { getAnalytics } from "firebase/analytics";
-import * as firebase from "firebase/compat";
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
-
-// Your web app's Firebase configuration
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
-
-let firebaseApp;
-// Initialize Firebase
-try{
-  firebaseApp = getApp();
-}catch(e){
-  firebaseApp = initializeApp(environment.firebase);
-}
-const analytics = getAnalytics(firebaseApp);
-// const app = initializeApp(environment.firebaseConfig);
-// getApps().length === 0 ? initializeApp(environment.firebaseConfig) : getApp();

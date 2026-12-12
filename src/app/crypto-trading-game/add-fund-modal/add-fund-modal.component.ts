@@ -4,7 +4,7 @@ import { Component, ElementRef, Input, OnChanges, OnInit, SimpleChanges, ViewChi
 import { databaseInstanceFactory } from '@angular/fire/database/database.module';
 import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { Auth, getAuth, User } from 'firebase/auth';
-import { collection, doc, Firestore, getFirestore, setDoc, updateDoc } from 'firebase/firestore';
+import { collection, doc, Firestore, getFirestore, runTransaction } from 'firebase/firestore';
 import { initializeFirebase } from 'src/app/firebase/initialize-firebase';
 
 import { OwnedWallet } from 'src/app/models/ownedWallet.model';
@@ -23,7 +23,6 @@ export class AddFundModalComponent implements OnInit {
   isFromAccountSelectClear = false;
   isToAccountSelectClear = false;
   isLoading = false;
-  usAmount!: string;
   fromAccountString!: string;
   toAccountString!: string;
   
@@ -59,7 +58,6 @@ export class AddFundModalComponent implements OnInit {
  
   onClosedClicked(){
     this.bankTransferAmount = null;
-    this.usAmount =''; 
     this.isContinueButtonClicked = false;
     this.isFromAccountSelectClear = false;
     this.isToAccountSelectClear = false;
@@ -68,15 +66,6 @@ export class AddFundModalComponent implements OnInit {
     this.closeAccordionOneButtonToggle.nativeElement.click();
   } 
 
-  updateUSAmount(event: any) { 
-    this.bankTransferAmount = 0;
-    this.usAmount = event.target.value; 
-    if(this.usAmount != ''){
-      this.bankTransferAmount = parseFloat(this.usAmount);
-    }
-
-  }
-  
   onFromAccountChange(){
     this.transferForm.get('toAccount')?.reset();
     this.isTOPersonalAccountDisabled = false;
@@ -115,65 +104,40 @@ export class AddFundModalComponent implements OnInit {
     
   }
 
-  onTransferClicked(){
-    this.isContinueButtonClicked = false;
-    this.isFromAccountSelectClear = false;
-    this.isToAccountSelectClear = false;
+  async onTransferClicked() {
+    if (this.isLoading) return;
     this.isLoading = true;
-    //Transfer from Personal account to KN Exchange
-    if(this.fromAccountString == "Personal Account" && this.toAccountString == Name.appExchangeName){
-      //Update the cash balance
-      this.accountBalance -= this.bankTransferAmount;
-      
-      //Update the fund in the exchange
-      for(let i = 0 ; i < this.ownedWallets.length; i++){
-        if(this.ownedWallets[i].walletName == Name.ExchangeWallet){
-          this.ownedWallets[i].balance += this.bankTransferAmount;
-          this.saveDataTransferToDB(i);
-        }
+    try {
+      const wallet = this.ownedWallets.find(item => item.walletName === Name.ExchangeWallet);
+      const amount = this.bankTransferAmount;
+      const deposit = this.fromAccountString === 'Personal Account' && this.toAccountString === Name.appExchangeName;
+      const withdraw = this.fromAccountString === Name.appExchangeName && this.toAccountString === 'Personal Account';
+      if (!wallet || !this.user || (!deposit && !withdraw) || !Number.isFinite(amount) || amount <= 0) {
+        throw new Error('Invalid transfer');
       }
-    }
-    //Transfer from exchange to personal account
-    else if(this.fromAccountString == Name.appExchangeName && this.toAccountString== "Personal Account"){
-      
-      //Update the cash balance
-      this.accountBalance += this.bankTransferAmount;
-      
-      //Update the fund in the exchange
-      for(let i = 0 ; i < this.ownedWallets.length; i++){
-        if(this.ownedWallets[i].walletName == Name.ExchangeWallet){
-          this.ownedWallets[i].balance -= this.bankTransferAmount;
-          this.saveDataTransferToDB(i);
+      const user = doc(this.db, 'User', this.user.uid);
+      const exchange = doc(user, 'Wallets', Name.ExchangeWallet);
+      const result = await runTransaction(this.db, async tx => {
+        const delta = deposit ? amount : -amount;
+        const cash = (await tx.get(user)).get('accountBalance') - delta;
+        const balance = (await tx.get(exchange)).get('balance') + delta;
+        if (![cash, balance].every(value => Number.isFinite(value) && value >= 0)) {
+          throw new Error('Insufficient balance');
         }
-      }
-    }
-    
-    this.customEventToSendDataToTopParent();
-    
-    
-  }
-
-
-
-  async saveDataTransferToDB(walletIndex: number){
-    this.isLoading = true;
-    
-    const userColRef = collection(this.db, "User");
-    const userDocRef = doc(userColRef, this.user!.uid);
-
-    const docRef = await updateDoc(doc(this.db, "User", this.user!.uid),{
-      accountBalance: this.accountBalance
-    });
-
-      // update exchange wallets to database
-      await updateDoc(doc(userDocRef, "Wallets", Name.ExchangeWallet),{
-        balance: this.ownedWallets[walletIndex].balance
-      }).then(e=>{
-        this.isLoading = false;
-        this.toast.success({detail:"Transfer Succeeded", summary: "Transferred to " + this.toAccountString,duration:5000})
+        tx.update(user, {accountBalance: cash});
+        tx.update(exchange, {balance});
+        return {cash, balance};
       });
+      this.accountBalance = result.cash;
+      wallet.balance = result.balance;
+      this.customEventToSendDataToTopParent();
+      this.toast.success({detail: 'Transfer succeeded'});
+    } catch (error) {
+      this.toast.error({detail: 'Transfer failed', summary: String(error)});
+    } finally {
+      this.isLoading = false;
+    }
   }
-
 
   customEventToSendDataToTopParent(){
     //send data to home-game component

@@ -1,3 +1,4 @@
+import { configureViews } from 'src/app/testing/configure-views';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { SocialMediaLinkComponent } from './social-media-link.component';
@@ -7,10 +8,7 @@ describe('SocialMediaLinkComponent', () => {
   let fixture: ComponentFixture<SocialMediaLinkComponent>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      declarations: [ SocialMediaLinkComponent ]
-    })
-    .compileComponents();
+    await configureViews();
 
     fixture = TestBed.createComponent(SocialMediaLinkComponent);
     component = fixture.componentInstance;

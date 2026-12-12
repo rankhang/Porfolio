@@ -1,32 +1,65 @@
-# Portfolio
+# Portfolio and CryptoPurrency
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 14.0.0.
+This Angular 14 portfolio includes a simulated crypto exchange at `/game`.
+Players can choose a starting balance, advance a simulated market, trade
+fractional coins and transfer holdings between wallets.
 
-## Development server
+## Local development
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The application will automatically reload if you change any of the source files.
+Use npm with the committed lockfile. Chrome or Chromium is required for Karma.
 
-## Code scaffolding
+```sh
+npm ci
+npm start
+```
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+Open http://localhost:4200/. The application uses the Firebase project configured
+in `src/environments`. Use a dedicated development project for manual testing.
+The automated checks below use test data.
 
-## Build
+## Verification
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
+```sh
+npm run build
+npm test -- --watch=false --browsers=ChromeHeadless
+```
 
-## Running unit tests
+Set `CHROME_BIN` to the Chromium executable if Karma cannot find Chrome.
+The browser tests cover component rendering, session restoration, accounting,
+date rollover and order failures.
 
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
+### Firestore integration test
 
-## Running end-to-end tests
+Start the official Firestore emulator with Java in a separate terminal. The
+example uses emulator 1.19.8 and Java 21. Run from the repository root.
 
-Run `ng e2e` to execute the end-to-end tests via a platform of your choice. To use this command, you need to first add a package that implements end-to-end testing capabilities.
+```sh
+curl -fsSL https://storage.googleapis.com/firebase-preview-drop/emulator/cloud-firestore-emulator-v1.19.8.jar -o /tmp/firestore-emulator.jar
+java -jar /tmp/firestore-emulator.jar --host 127.0.0.1 --port 8580 --project_id demo-portfolio --rules firestore.rules
+```
 
-## Further help
+Run `npm run test:firestore` in the other terminal. The test connects to that
+loopback address with a mock identity. Permission denials are expected for
+the cross-account checks and the invalid batch. The process exits with a
+nonzero status if a check fails.
 
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI Overview and Command Reference](https://angular.io/cli) page.
-# portfolio
-# portfolio
-# portfolio
-# portfolio
-# portfolio
+## Game data and deployment
+
+- Each trade updates holdings, exchange cash, the player's order counter and
+  history in one Firestore transaction. A partial sale reduces the cost basis
+  in proportion to the quantity sold. A complete sale frees a wallet slot.
+- New orders use generated document IDs and per-player numbers. Existing
+  transactions remain readable. Existing account balances and historical
+  investment errors are not recalculated.
+- Firestore rules restrict game records to their owner. The signed-out
+  leaderboard reads `UsersScore` publicly. Review existing records and player
+  consent before deployment since this includes player names and join dates.
+  Scores and simulated balances are client-calculated. Competitive use would
+  require trusted server-side validation.
+- Storage rules limit profile pictures to their owner and accept JPEG, PNG,
+  WebP and GIF images up to 5 MiB. Treat download URLs as shareable links.
+- The old unguarded game setup form at `/resume` has been removed.
+  The legacy friends collection remains inaccessible under the default rules.
+
+Test rules in an isolated Firebase project before deploying. The build and
+test commands do not deploy the application or change live Firebase rules.

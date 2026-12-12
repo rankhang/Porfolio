@@ -1,3 +1,4 @@
+import { configureViews } from 'src/app/testing/configure-views';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { AddFriendComponent } from './add-friend.component';
@@ -7,10 +8,7 @@ describe('AddFriendComponent', () => {
   let fixture: ComponentFixture<AddFriendComponent>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      declarations: [ AddFriendComponent ]
-    })
-    .compileComponents();
+    await configureViews();
 
     fixture = TestBed.createComponent(AddFriendComponent);
     component = fixture.componentInstance;

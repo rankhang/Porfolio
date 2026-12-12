@@ -1,6 +1,6 @@
 
 import { Conditional } from '@angular/compiler';
-import { AfterContentChecked, Component, ElementRef, HostListener, OnChanges, OnInit, SimpleChanges, ViewChild } from '@angular/core';
+import { AfterContentChecked, Component, ElementRef, HostListener, OnDestroy, OnInit, SimpleChanges, ViewChild } from '@angular/core';
 
 
 import {ScrollingModule} from '@angular/cdk/scrolling';
@@ -9,7 +9,7 @@ import { MatDialog } from '@angular/material/dialog';
 
 import { limitToFirst } from 'firebase/database';
 import { getAuth, signOut, updateProfile, User } from 'firebase/auth';
-import { collection, doc, Firestore, getDoc, getDocs, getFirestore, setDoc, updateDoc } from 'firebase/firestore';
+import { collection, doc, Firestore, getDoc, getDocs, getFirestore, writeBatch } from 'firebase/firestore';
 import { Coins } from 'src/app/models/coins.model';
 import { CoinService } from 'src/app/coin.service';
 import { initializeFirebase } from 'src/app/firebase/initialize-firebase';
@@ -42,7 +42,7 @@ import { getDownloadURL, ref, getStorage, StorageReference,  } from 'firebase/st
   styleUrls: ['./home-game.component.css'],
   
 })
-export class HomeGameComponent implements OnInit {
+export class HomeGameComponent implements OnInit, OnDestroy {
   
   calTotalInvestmentEventSubscription: Subscription;
 
@@ -83,7 +83,7 @@ export class HomeGameComponent implements OnInit {
   year: number = 2022;
   last7DaysDayMonthString: string[] = ["","","","","","",""];
   dateString : string = "";
-  interval: NodeJS.Timer | undefined;
+  interval: ReturnType<typeof setInterval> | undefined;
   accountBalance : number = 0;
   userLastName: string = "";
   userFirstName: string ="";
@@ -137,33 +137,35 @@ export class HomeGameComponent implements OnInit {
 
 
     
-    try{
-      this.firebaseApp = getApp();
-    }catch(e){
-      this.firebaseApp = initializeApp(environment.firebase);
-    }
+    this.firebaseApp = initializeFirebase.initialize();
     this.db = getFirestore(this.firebaseApp);
-    this.auth = getAuth();
+    this.auth = getAuth(this.firebaseApp);
     this.user = this.auth.currentUser;
-    
-    
-
     this.getCoinList();
-    
-    this.getUserData(this.user);
-    this.getCoinData(this.user);
-    this.getOwnedWallets(this.user);
-    this.getAllTransactionData(this.user);
-    
-   }
-
-   
-
-  ngOnInit(): void {
-   
   }
 
-  
+  async ngOnInit() {
+    try {
+      if (!this.user) throw new Error('Session expired');
+      if (!await this.getUserData(this.user)) return;
+      if (!this.gameMode) {
+        await this.route.navigateByUrl('/game/game-mode');
+        return;
+      }
+      await Promise.all([this.getCoinData(this.user), this.getOwnedWallets(this.user),
+        this.getAllTransactionData(this.user)]);
+    } catch (error) {
+      this.toast.error({detail: 'Could not load game', summary: String(error)});
+      await this.route.navigateByUrl('/appsList');
+    } finally {
+      this.isLoading = false;
+    }
+  }
+
+  ngOnDestroy() {
+    clearInterval(this.interval);
+    this.calTotalInvestmentEventSubscription.unsubscribe();
+  }
 
   async getAllTransactionData(user: User|null){
     const userColRef = collection(this.db, "User");
@@ -218,6 +220,10 @@ export class HomeGameComponent implements OnInit {
 
     const docRef = doc(this.db, "User", user!.uid);
     const dataSnap = await getDoc(docRef);
+    if (!dataSnap.exists()) {
+      await this.route.navigateByUrl('/game/sign-up');
+      return false;
+    }
     const userBasicData = dataSnap.data();
     this.userLastName = userBasicData!['lname'];
     this.userFirstName = userBasicData!['fname']
@@ -237,7 +243,8 @@ export class HomeGameComponent implements OnInit {
                                                         this.year,
                                                         this.hour,
                                                         this.minute,
-                                                        this.second)
+                                                        this.second);
+    return true;
     
 
    
@@ -250,54 +257,23 @@ export class HomeGameComponent implements OnInit {
     const docRef = doc(this.db, "User", user!.uid);
     const walletColRef = collection(docRef, "Wallets");
 
-    const basicOwnedWalletInfoSnap = await getDocs(walletColRef);
-      //Get all wallet document basic info
-      basicOwnedWalletInfoSnap.forEach((doc)=>{ 
-          let aWallet = new OwnedWallet(doc.id,doc.data()['currentCapacity'],[],doc.data()['isPurchased'], doc.data()['balance'], doc.data()['addressId'],doc.data()['maxCap'])
-          this.ownedWallets.push(aWallet);
-      });
-      console.log(this.ownedWallets);
-      
-      let walletNameArraySorted = WalletService.walletName.sort();
+    const wallets = await getDocs(walletColRef);
+    this.ownedWallets = await Promise.all(WalletService.walletName.map(async name => {
+      const state = wallets.docs.find(snapshot => snapshot.id === name);
+      if (!state) throw new Error('Missing wallet ' + name);
+      const assets = await getDocs(collection(state.ref, 'CoinsContain'));
+      const coins = assets.docs.map(asset => new OwnedCoin(asset.id, asset.get('amount'),
+        asset.get('totalInvestment'), asset.get('currentPrice')));
+      return new OwnedWallet(name, coins.length, coins, state.get('isPurchased'),
+        state.get('balance'), state.get('addressId'), state.get('maxCap'));
+    }));
+    this.getExchangeWalletTotalAndOriginalInvestment();
+    this.getBalanceArray();
+  }
 
-      //get all coins contain in 4 wallets
-    for(let walletIndex = 0 ; walletIndex < WalletService.walletName.length; walletIndex++){
-      const walletDocRef = doc(walletColRef, walletNameArraySorted[walletIndex]);
-      const coinsContainColRef = collection(walletDocRef, "CoinsContain")
-
-      let ownedCoins : OwnedCoin[] = [];
-      //Get CoinsContain in each wallet first
-      try{
-        const coinsContain = await getDocs(coinsContainColRef)
-        
-      coinsContain.forEach((doc)=>{
-        let aCoin = new OwnedCoin(doc.data()['coinName'], doc.data()['amount'], doc.data()['totalInvestment'], doc.data()['currentPrice']);
-        ownedCoins.push(aCoin);
-      });
-
-      }catch(e){
-        console.log("Error" + e);
-      }
-
-
-      try{
-        this.ownedWallets[walletIndex].coinsContent = ownedCoins;
-        await this.getExchangeWalletTotalAndOriginalInvestment();
-      }catch(e){
-        console.log(e);
-        
-      }
-      
-    }
-
-    this.getBalanceArray(); // get balances data
-    this.isLoading = false;
- }
-    
-
-      
   //Get exchange wallet total investment on coins and Get original investment in exchange wallet
-  async getExchangeWalletTotalAndOriginalInvestment(){
+  getExchangeWalletTotalAndOriginalInvestment(){
+    if (!this.ownedWallets.length) return;
     this.exchangeWalletInvestmentCurrentlyTotal = 0;
     this.exchangeWalletOriginalInvestment = 0;
      for(let i = 0; i < (this.ownedWallets[0].coinsContent.length); i++){
@@ -316,48 +292,18 @@ export class HomeGameComponent implements OnInit {
     
 
   //Get coin data from database
-  async getCoinData(user: User|null){
-    console.log("start get coin data");
-
-      if (user) {
-        console.log("UID: " + user.uid);
-        
-      } else {
-      console.log("NOt login");
-      
-      }
-    const docRef = doc(this.db, "User", user!.uid);
-    const coinColRef = collection(docRef, "Coins");
-    const dataSnap = await getDocs(coinColRef);
-    let coinIndex = 0;
-     dataSnap.forEach( (doc) =>{
-      
-      //Get 24 hours data
-      for(let hour = 0; hour < doc.data()['last24HoursValue'].length; hour++){
-        this.coins[coinIndex].last24HoursValue[hour] =  doc.data()['last24HoursValue'][hour];
-      }
-      //Get 365 days data
-      for(let day = 0 ; day < doc.data()['valueLast365Days'].length; day++){
-        this.coins[coinIndex].valueLast365Days[day] = doc.data()['valueLast365Days'][day];
-      }
-
-      //Get 12 month data
-      for(let day = 0 ; day < doc.data()['valueAYear'].length; day++){
-        this.coins[coinIndex].valueAYear[day] = doc.data()['valueAYear'][day];
-        
-      }
-      
-      
-      coinIndex++;
-    });
-
-   //Set Initial coin to show first when the user first log in
+  async getCoinData(user: User) {
+    const snapshot = await getDocs(collection(this.db, 'User', user.uid, 'Coins'));
+    for (const coin of this.coins) {
+      const data = snapshot.docs.find(entry => entry.id === coin.name);
+      if (!data) throw new Error('Missing market data for ' + coin.name);
+      coin.last24HoursValue = data.get('last24HoursValue');
+      coin.valueLast365Days = data.get('valueLast365Days');
+      coin.valueAYear = data.get('valueAYear');
+    }
     this.selectedCoin = this.coins[0];
     this.update7DayAnd30DayChartAndValueOfTheChart();
-    // this.update24HourChartAndValueOfTheChart();
-    
     this.coinGraph?.chart?.update();
-    console.log("end get coin data");
   }
 
   getCoinList(){
@@ -425,38 +371,23 @@ export class HomeGameComponent implements OnInit {
   //Timer for normal and fast mode only ( run based on seconds)
   timer(speedNumber: number, mode: string){
     this.interval = setInterval(() => {
-      //normal or fast mode
-      if(mode == "normal"){
-        this.secondBasedTimer();
-        this.hourBasedTimer();
-        // this.generateValue(GenerateRandomNum.SINGLE_MODE);
-        this.second++ ;
-        
-
-        
-      }else if(mode == "fast"){
-        this.secondBasedTimer();
-        this.hourBasedTimer();
-        this.second++ ;
-        
-      }
-      //Fastest mode
-      else if(mode == "fastest"){
+      if (mode === 'fastest') {
         this.dayChartDataUpdate();
-        this.hourBasedTimer();
         this.hour++;
-        
+      } else {
+        this.second++;
+        this.secondBasedTimer();
       }
-      
+      // All speeds use the same date rollover.
+      this.hourBasedTimer();
     }, speedNumber);
   }
-
 
   //Second based timer ( for normal and fast mode)
   secondBasedTimer(){
 
     
-    if (this.second  == 60) {
+    if (this.second >= 60) {
       this.minute++;
       this.second = 0;
 
@@ -471,7 +402,7 @@ export class HomeGameComponent implements OnInit {
           //this.generateValue(GenerateRandomNum.SINGLE_MODE);
           //Update the coin's value once per hour
           this.coinGraph?.lineChartData.datasets[0].data.shift();
-          this.coinGraph?.lineChartData.datasets[0].data.push(this.coins[this.selectecCoinIndex].price);
+          this.coinGraph?.lineChartData.datasets[0].data.push(this.coins[this.selectecCoinIndex].last24HoursValue[23]);
   
           this.coinGraph?.lineChartData.labels?.shift();
           this.coinGraph?.lineChartData.labels?.push(this.hour);
@@ -480,15 +411,6 @@ export class HomeGameComponent implements OnInit {
         
         
 
-        if (this.hour == 24) {
-          //Set a day value when user in hourly chart to make sure hourly price match with daily price
-          this.updateDataAfterADay();
-
-          this.hour = 0;
-          this.minute = 0;
-          this.second = 0;
-          this.day++;
-        }
       }
     }
   }
@@ -512,22 +434,18 @@ export class HomeGameComponent implements OnInit {
       this.coins[coinIndex].last24HoursValue.push(dummyPrice);
 
 
-      //add the latest price to coin in ownedWallet  ( for exchange component : display the profit for each coin)
-      
-      for(let coinInOwnWalletIndex =0 ; coinInOwnWalletIndex < this.ownedWallets[0].coinsContent.length; coinInOwnWalletIndex++){
-        if(this.ownedWallets[0].coinsContent[coinInOwnWalletIndex].coinName == this.coins[coinIndex].name){
-          this.ownedWallets[0].coinsContent[coinInOwnWalletIndex].currentPrice = dummyPrice;
-          this.exchangeWalletInvestmentCurrentlyTotal += this.ownedWallets[0].coinsContent[coinInOwnWalletIndex].amount * this.ownedWallets[0].coinsContent[coinInOwnWalletIndex].currentPrice;
-        }
+      for (const wallet of this.ownedWallets) {
+        const holding = wallet.coinsContent.find(item => item.coinName === this.coins[coinIndex].name);
+        if (holding) holding.currentPrice = dummyPrice;
       }
     }
+    this.getExchangeWalletTotalAndOriginalInvestment();
   }
-
 
   //Hour based timer ( mainly for fastest mode)
   hourBasedTimer(){
 
-    if(this.hour == 24){
+    if(this.hour >= 24){
       //Set a day value when user in hourly chart to make sure hourly price match with daily price
       this.updateDataAfterADay();
       
@@ -796,152 +714,49 @@ updateYearChart(){
 
 //REMOVE ALL THE DATA IN THE CHART
 removeDataInChartAndItsLabel(){
-  //Pop all the current data in the chart
-  while(this.coinGraph?.lineChartData.datasets[0].data.length != 0 ){
-    this.coinGraph?.lineChartData.datasets[0].data.pop();
-  };
-  while(this.coinGraph?.lineChartData.labels?.length != 0 ){
-    this.coinGraph?.lineChartData.labels?.pop();
-  }
+  const chart = this.coinGraph?.lineChartData;
+  if (!chart) return;
+  chart.datasets[0].data.length = 0;
+  if (chart.labels) chart.labels.length = 0;
 }
 
-//LOG OUT FUNCTION
-  async logOut(){
+  async saveGame() {
+    if (!this.user || this.isLoading) return;
     this.isLoading = true;
-    await signOut(this.auth).then(() => {
-        // Sign-out successful.
-        AuthService.isLoggedIn = false;
-        this.isLoading = false;
-        this.route.navigate(['game'])
-    }).catch((error) => {
-        this.toast.error({detail:"Loggout failed"})
-    });
-  }
-
-  async saveGame(){
-    try{
-      this.isLoading = true;
-      
-      if(this.user){
-        
-
-        
-        //Save game time
-        const userDocRef = doc(this.db, "User", this.user.uid);
-        // const userColRef = collection(this.db, "User");
-        // const userDocRef = doc(userColRef, this.user.uid);
-        
-        const walletColRef = collection(userDocRef, "Wallets");
-        console.log("USER id: " + this.user.uid);
-        console.log(("Document id: " + userDocRef.id));
-        
-        await updateDoc(userDocRef , {
-          gameDay: this.day,
-          gameMonth: this.month,
-          gameYear: this.year,
-          gameHour: this.hour,
-          gameMinute: this.minute,
-          gameSecond: this.second,
-          accountBalance: this.accountBalance
-        }).catch((e)=>{
-          console.log("Failed to save time data");
-          
-          this.toast.error({detail:"Failed to save time data", summary: e});
+    try {
+      const batch = writeBatch(this.db);
+      const user = doc(this.db, 'User', this.user.uid);
+      batch.update(user, {
+        gameDay: this.day, gameMonth: this.month, gameYear: this.year,
+        gameHour: this.hour, gameMinute: this.minute, gameSecond: this.second
+      });
+      for (const coin of this.coins) {
+        batch.update(doc(user, 'Coins', coin.name), {
+          last24HoursValue: coin.last24HoursValue,
+          valueLast365Days: coin.valueLast365Days, valueAYear: coin.valueAYear
         });
-
-        //Save coin data
-            
-            
-            
-
-          
-          //Write coin data to database
-          for(let i = 0; i < CoinService.coinName.length; i++){
-            await updateDoc(doc(userDocRef, "Coins", CoinService.coinName[i]),{
-              last24HoursValue: this.coins[i].last24HoursValue,
-              valueLast365Days: this.coins[i].valueLast365Days,
-              valueAYear: this.coins[i].valueAYear
-            }).catch((e)=>{
-              this.toast.error({detail:"Failed to save coins data", summary: e});
-              console.log("Failed to save coins data");
-            });;
-          }
-
-          //Write wallet data to database
-          for(let i = 0; i < this.ownedWallets.length; i++){
-            await updateDoc(doc(userDocRef, "Wallets", this.ownedWallets[i].walletName),{
-              currentCapacity: this.ownedWallets[i].currentCapacity,
-              isPurchased: this.ownedWallets[i].isPurchased
-            }).catch((e)=>{
-              this.toast.error({detail:"Failed to save wallet data", summary: e});
-              console.log("Failed to save wallet data");
-              
-            });;
-
-            const walletDocRef = doc(walletColRef, this.ownedWallets[i].walletName);
-            //Loop all coins contain of each wallet
-            for(let coinInWalletIndex = 0 ; coinInWalletIndex < this.ownedWallets[i].coinsContent.length; coinInWalletIndex++){
-              await updateDoc(doc(walletDocRef, "CoinsContain", this.ownedWallets[i].coinsContent[coinInWalletIndex].coinName),{
-                currentPrice: this.ownedWallets[i].coinsContent[coinInWalletIndex].currentPrice,
-                totalInvestment: this.ownedWallets[i].coinsContent[coinInWalletIndex].totalInvestment
-              }).catch((e)=>{
-                this.toast.error({detail:"Failed to save all coin contain data", summary: e});
-                console.log("Failed to save all coin contain data");
-                
-              });
-            }
-          }
-
-          //Update score to top score table by calculate all the amount of money then update the db
-            let totalScore = 0;
-            let walletsScore = 0;
-
-            //Sum all money from all 4 wallets
-            for(let walletIndex = 0; walletIndex < this.ownedWallets.length; walletIndex++){
-              walletsScore += this.ownedWallets[walletIndex].balance; 
-              if(this.ownedWallets[walletIndex].coinsContent != null){
-                //Sum all money from all the coins inside wallets
-                for(let coinIndex = 0; coinIndex < this.ownedWallets[walletIndex].coinsContent.length; coinIndex++){
-                  walletsScore += this.ownedWallets[walletIndex].coinsContent[coinIndex].amount * this.ownedWallets[walletIndex].coinsContent[coinIndex].currentPrice;
-                  
-                }
-              }
-            }
-
-            //Update score to db
-            try{
-              await updateDoc(doc(this.db,"UsersScore", this.user.uid ),{
-                score: totalScore + walletsScore + this.accountBalance,
-                gameMode : this.gameMode,
-                name: this.userFirstName + " " + this.userLastName
-              }).then(()=>{
-                this.isLoading = false;
-              });
-            }catch(e){
-              console.log("Failed to update user score: " + e);
-              
-            }
-            
-            
-            
-            
-
-        this.toast.success({detail:"Saved Game", duration: 2000})  
-        
-
-          
-
-        
-      }else{
-        console.log("Can not get current user");
-        
       }
-    }catch(e){
-      console.error("Error adding User data: ", e);
+      // Cash, quantities, cost basis and capacity belong to their own transactions.
+      let score = this.accountBalance;
+      for (const wallet of this.ownedWallets) {
+        score += wallet.balance;
+        for (const coin of wallet.coinsContent) {
+          score += coin.amount * coin.currentPrice;
+          batch.update(doc(user, 'Wallets', wallet.walletName, 'CoinsContain', coin.coinName),
+            {currentPrice: coin.currentPrice});
+        }
+      }
+      batch.update(doc(this.db, 'UsersScore', this.user.uid), {
+        score, gameMode: this.gameMode, name: this.userFirstName + ' ' + this.userLastName
+      });
+      await batch.commit();
+      this.toast.success({detail: 'Saved game', duration: 2000});
+    } catch (error) {
+      this.toast.error({detail: 'Game save failed', summary: String(error)});
+    } finally {
+      this.isLoading = false;
     }
   }
-
-
 
       /******************
     * Day/week/month chart button controller
@@ -1021,26 +836,10 @@ removeDataInChartAndItsLabel(){
     //Update exchange wallet balance and transaction data through inner child ( from review component)
     @HostListener('updateExchangeBalance', ['$event'])
     onCustomEventCapturedFromReviewComponent(event: any) {
-    this.ownedWallets[0].balance = event.detail.data;
-    //Update transaction data
     this.transactions.push(event.detail.transaction);
-    
-    //Update exchangeWalletInvestmentCurrentlyTotal 
-    if(event.detail.transaction.transactionType == 'buy'){
-      this.exchangeWalletInvestmentCurrentlyTotal +=  event.detail.transaction.orderTotal;
-    }else{
-      this.exchangeWalletInvestmentCurrentlyTotal -=  event.detail.transaction.orderTotal;
-    }
-    
-
-    
-    
-
-    //Update balance array object
-    this.balanceDisplayObjectArray[1].balance = event.detail.data;
-    this.balanceDisplayObjectArray[2].balance = this.balanceDisplayObjectArray[1].balance + this.balanceDisplayObjectArray[0].balance;
+    this.getExchangeWalletTotalAndOriginalInvestment();
+    this.getBalanceArray();
   }
-
 
   //Update current balance and wallet through inner child ( from addfund component)
   @HostListener('updateFromAddFundComponent', ['$event'])

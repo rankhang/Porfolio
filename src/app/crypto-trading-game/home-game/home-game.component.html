@@ -21,22 +21,22 @@
             
             <div class="badge text-bg-light" disable style="cursor: pointer; font-size: medium; font-weight: 400;" (click)="onBalanceDisplayBoardClicked()" height="60px"><span style="font-size: x-small;">{{balanceDisplayObjectArray[balanceDisplayIndex].balanceName + ": "}}</span> <span class="money" style="font-weight: 500;">{{(balanceDisplayObjectArray[balanceDisplayIndex].balance| currency: 'USD')}}</span></div>
             <!--TOOLTIP-->
-            <i tooltip="{{userLastName}}{{infoText.getAccountBalanceText()}}" placement="top" [showDelay]="300" class="bi bi-info-circle-fill info-tooltips" ></i>
+            <i matTooltip="{{userLastName}}{{infoText.getAccountBalanceText()}}" matTooltipPosition="above" [matTooltipShowDelay]="300" class="bi bi-info-circle-fill info-tooltips" ></i>
           </div>
           <div class="col-3">
             <div class="row">
                 <div class="col pt-1">
-                    <input tooltip="{{infoText.getWalletText()}}" placement="top" [showDelay]="300" data-bs-toggle="modal" data-bs-target="#walletModal" class="iconButton" type="image" src="../../assets/game/wallet.png" />
+                    <input matTooltip="{{infoText.getWalletText()}}" matTooltipPosition="above" [matTooltipShowDelay]="300" data-bs-toggle="modal" data-bs-target="#walletModal" class="iconButton" type="image" src="../../assets/game/wallet.png" />
                     <!-- TOOLTIP
-                    <i *ngIf="showInfo" tooltip="{{infoText.getWalletText()}}" placement="top" [showDelay]="200" class="bi bi-info-circle-fill info-tooltips" ></i> -->
+                    <i *ngIf="showInfo" matTooltip="{{infoText.getWalletText()}}" matTooltipPosition="above" [matTooltipShowDelay]="200" class="bi bi-info-circle-fill info-tooltips" ></i> -->
                 </div>
                 <div class="col  pt-1 ">
-                    <input tooltip="{{infoText.getWalletStoreText()}}" placement="top" [showDelay]="300" data-bs-toggle="modal" data-bs-target="#storeModal"    class="iconButton" type="image" src="../../assets/game/store.png" />
+                    <input matTooltip="{{infoText.getWalletStoreText()}}" matTooltipPosition="above" [matTooltipShowDelay]="300" data-bs-toggle="modal" data-bs-target="#storeModal"    class="iconButton" type="image" src="../../assets/game/store.png" />
                     <!-- TOOLTIP
-                    <i *ngIf="showInfo" tooltip="{{infoText.getWalletStoreText()}}" placement="top" [showDelay]="200" class="bi bi-info-circle-fill info-tooltips" ></i> -->
+                    <i *ngIf="showInfo" matTooltip="{{infoText.getWalletStoreText()}}" matTooltipPosition="above" [matTooltipShowDelay]="200" class="bi bi-info-circle-fill info-tooltips" ></i> -->
                 </div>
                 <div class="col iconButton pt-1">
-                    <input  tooltip="{{infoText.getExchageText()}}" placement="top" [showDelay]="300" data-bs-toggle="modal" data-bs-target="#exchangeModal" class="iconButton" type="image" src="../../assets/game/exchange.png" />
+                    <input  matTooltip="{{infoText.getExchageText()}}" matTooltipPosition="above" [matTooltipShowDelay]="300" data-bs-toggle="modal" data-bs-target="#exchangeModal" class="iconButton" type="image" src="../../assets/game/exchange.png" />
                     <!--TOOLTIP-->
                     <!-- <i *ngIf="showInfo"  class="bi bi-info-circle-fill info-tooltips" ></i> -->
                 </div>
@@ -45,36 +45,36 @@
           <div class="col-3 pt-2">
             <div  class="badge text-bg-light" disabled style="font-size: medium; font-weight: 400;">{{dateString}}</div>
             <!--TOOLTIP-->
-            <!-- <i *ngIf="showInfo" tooltip="{{infoText.getTimeText()}}" placement="top" [showDelay]="300" class="bi bi-info-circle-fill info-tooltips" ></i> -->
+            <!-- <i *ngIf="showInfo" matTooltip="{{infoText.getTimeText()}}" matTooltipPosition="above" [matTooltipShowDelay]="300" class="bi bi-info-circle-fill info-tooltips" ></i> -->
           </div>
           <div class="col-3">
             <div class="row">
                 <div class="col  pt-1">
-                    <input tooltip="{{infoText.getSinglePlayText()}}" placement="top" [showDelay]="300"  *ngIf="!isSingleButtonClicked" class="iconButton" (click)="startTime('normal')" type="image" src="../../assets/game/play.png" />
-                    <input tooltip="{{infoText.getSinglePlayText()}}" placement="top" [showDelay]="300"  *ngIf="isSingleButtonClicked" class="iconButton" (click)="pauseTime()" type="image" src="../../assets/game/pause.png" />
+                    <input matTooltip="{{infoText.getSinglePlayText()}}" matTooltipPosition="above" [matTooltipShowDelay]="300"  *ngIf="!isSingleButtonClicked" class="iconButton" (click)="startTime('normal')" type="image" src="../../assets/game/play.png" />
+                    <input matTooltip="{{infoText.getSinglePlayText()}}" matTooltipPosition="above" [matTooltipShowDelay]="300"  *ngIf="isSingleButtonClicked" class="iconButton" (click)="pauseTime()" type="image" src="../../assets/game/pause.png" />
                     <!--TOOLTIP-->
                     <!-- <i *ngIf="showInfo" class="bi bi-info-circle-fill info-tooltips" ></i> -->
                     
                 </div>
                 <div class="col pt-1">
-                    <input tooltip="{{infoText.getDoublePlayText()}}" placement="top" [showDelay]="300"  *ngIf="!isDoubleButtonClicked" class="iconButton" (click)="startTime('fast')" type="image" src="../../assets/game/doubleplay.png" />
-                    <input tooltip="{{infoText.getDoublePlayText()}}" placement="top" [showDelay]="300"  *ngIf="isDoubleButtonClicked" class="iconButton" (click)="pauseTime()" type="image" src="../../assets/game/pause.png" />
+                    <input matTooltip="{{infoText.getDoublePlayText()}}" matTooltipPosition="above" [matTooltipShowDelay]="300"  *ngIf="!isDoubleButtonClicked" class="iconButton" (click)="startTime('fast')" type="image" src="../../assets/game/doubleplay.png" />
+                    <input matTooltip="{{infoText.getDoublePlayText()}}" matTooltipPosition="above" [matTooltipShowDelay]="300"  *ngIf="isDoubleButtonClicked" class="iconButton" (click)="pauseTime()" type="image" src="../../assets/game/pause.png" />
                     <!--TOOLTIP-->
-                    <!-- <i *ngIf="showInfo" tooltip="{{infoText.getDoublePlayText()}}" placement="top" [showDelay]="200" class="bi bi-info-circle-fill info-tooltips" ></i> -->
+                    <!-- <i *ngIf="showInfo" matTooltip="{{infoText.getDoublePlayText()}}" matTooltipPosition="above" [matTooltipShowDelay]="200" class="bi bi-info-circle-fill info-tooltips" ></i> -->
                     
                 </div>
                 <div class="col  pt-1">
-                    <input tooltip="{{infoText.getTriplePlayText()}}" placement="top" [showDelay]="300"  *ngIf="!isTripleButtonClicked" class="iconButton" (click)="startTime('fastest')" type="image" src="../../assets/game/tripleplay.png" />
-                    <input tooltip="{{infoText.getTriplePlayText()}}" placement="top" [showDelay]="300"  *ngIf="isTripleButtonClicked" class="iconButton" (click)="pauseTime()" type="image" src="../../assets/game/pause.png" />
+                    <input matTooltip="{{infoText.getTriplePlayText()}}" matTooltipPosition="above" [matTooltipShowDelay]="300"  *ngIf="!isTripleButtonClicked" class="iconButton" (click)="startTime('fastest')" type="image" src="../../assets/game/tripleplay.png" />
+                    <input matTooltip="{{infoText.getTriplePlayText()}}" matTooltipPosition="above" [matTooltipShowDelay]="300"  *ngIf="isTripleButtonClicked" class="iconButton" (click)="pauseTime()" type="image" src="../../assets/game/pause.png" />
                     <!--TOOLTIP-->
-                    <!-- <i *ngIf="showInfo" tooltip="{{infoText.getTriplePlayText()}}" placement="top" [showDelay]="300" class="bi bi-info-circle-fill info-tooltips" ></i> -->
+                    <!-- <i *ngIf="showInfo" matTooltip="{{infoText.getTriplePlayText()}}" matTooltipPosition="above" [matTooltipShowDelay]="300" class="bi bi-info-circle-fill info-tooltips" ></i> -->
                     
                 </div>
                 <div class="col  pt-1">
-                    <input tooltip="Game Setting" placement="top" [showDelay]="300" class="iconButton" data-bs-toggle="modal" data-bs-target="#gameSetting"  type="image" src="../../../assets/game/settings.png" />
+                    <input matTooltip="Game Setting" matTooltipPosition="above" [matTooltipShowDelay]="300" class="iconButton" data-bs-toggle="modal" data-bs-target="#gameSetting"  type="image" src="../../../assets/game/settings.png" />
                     
                     <!--TOOLTIP-->
-                    <!-- <i *ngIf="showInfo" tooltip="{{infoText.getTriplePlayText()}}" placement="top" [showDelay]="300" class="bi bi-info-circle-fill info-tooltips" ></i> -->
+                    <!-- <i *ngIf="showInfo" matTooltip="{{infoText.getTriplePlayText()}}" matTooltipPosition="above" [matTooltipShowDelay]="300" class="bi bi-info-circle-fill info-tooltips" ></i> -->
                     
                 </div>
             </div>
@@ -171,7 +171,7 @@
     
 
 
-<app-store  [ownedWallets]="ownedWallets" [(accountBalance)]="accountBalance" [db]="db" [auth]="auth" [user]="user"></app-store>
+<app-store  [ownedWallets]="ownedWallets" [accountBalance]="accountBalance" (accountBalanceChange)="accountBalance=$event; getBalanceArray()" [db]="db" [auth]="auth" [user]="user"></app-store>
 <app-wallet [ownedWallets]="ownedWallets" [coins]="coins" [db]="db" [auth]="auth" [user]="user" ></app-wallet>
 <app-exchange-wallet [db]="db" [auth]="auth" [user]="user" [ownedWallets]="ownedWallets" [accountBalance]="accountBalance" [transactions]="transactions"  [coins]="coins" [exchangeWalletInvestmentCurrentlyTotal]="exchangeWalletInvestmentCurrentlyTotal" [exchangeWalletOriginalInvestment]="exchangeWalletOriginalInvestment"></app-exchange-wallet>
 <app-game-setting [userLastName]="userLastName" [userFirstName]="userFirstName" [storageRef]="storageRef" [profilePicUrl]="profilePicUrl" [db]="db" [auth]="auth" [user]="user" [firebaseApp]="firebaseApp"></app-game-setting>

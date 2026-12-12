@@ -1,3 +1,5 @@
+import { Coins } from 'src/app/models/coins.model';
+import { configureViews } from 'src/app/testing/configure-views';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { PriceComponent } from './price.component';
@@ -7,13 +9,12 @@ describe('PriceComponent', () => {
   let fixture: ComponentFixture<PriceComponent>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      declarations: [ PriceComponent ]
-    })
-    .compileComponents();
+    await configureViews();
 
     fixture = TestBed.createComponent(PriceComponent);
     component = fixture.componentInstance;
+    component.selectedCoin = new Coins('BigCoin', 12);
+    component.selectedCoin.last24HoursValue = Array(24).fill(12);
     fixture.detectChanges();
   });
 

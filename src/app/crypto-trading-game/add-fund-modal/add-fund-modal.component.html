@@ -86,12 +86,8 @@
                                 <label for="bankTransferAmount">$ &nbsp;</label>
                                 <input  id="bankTransferAmount"  
                                         name="bankTransferAmount" 
-                                        mvndrMatCurrencyFormat
-                                        [allowNegative]="false"
-                                        [currencyCode]="'USD'"
-                                        [value]="usAmount"
-                                        (blur)="updateUSAmount($event)"  
-                                        type="text" 
+                                        min="0.01" step="0.01"
+                                        type="number"
                                         [(ngModel)]="bankTransferAmount"
                                         >
 

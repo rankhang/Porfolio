@@ -1,3 +1,4 @@
+import { configureViews } from 'src/app/testing/configure-views';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { GameNavbarComponent } from './game-navbar.component';
@@ -7,10 +8,7 @@ describe('GameNavbarComponent', () => {
   let fixture: ComponentFixture<GameNavbarComponent>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      declarations: [ GameNavbarComponent ]
-    })
-    .compileComponents();
+    await configureViews();
 
     fixture = TestBed.createComponent(GameNavbarComponent);
     component = fixture.componentInstance;

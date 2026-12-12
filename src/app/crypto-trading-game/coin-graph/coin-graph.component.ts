@@ -11,7 +11,6 @@ import { Coins } from 'src/app/models/coins.model';
 
 import { OwnedWallet } from 'src/app/models/ownedWallet.model';
 import { TransactionModel } from 'src/app/models/transaction.model';
-import { HomeGameComponent } from '../home-game/home-game.component';
 import { BuyCoinModalComponent } from '../home-game/trade-coin-modal/trade-coin-modal.component';
 
 @Component({
@@ -37,7 +36,7 @@ export class CoinGraphComponent implements OnInit {
 
 
 
-  @Input() chosenChart = HomeGameComponent.WEEK_CHART;
+  @Input() chosenChart = 'WEEK_CHART';
 
   @ViewChild('tradeButtonToggle', { static: true }) tradeButtonToggle!: ElementRef;
   // @Input() last7DaysDayMonthString: string[] = ["","","","","","",""];

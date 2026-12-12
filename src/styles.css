@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css?family=Exo:400,700");
 /* You can add global styles to this file, and also import other style files */
 body{
     background-color: #072d3c;
@@ -132,7 +133,6 @@ p{
 
 
 /* animation background */
-@import url('https://fonts.googleapis.com/css?family=Exo:400,700');
 
 *{
     margin: 0px;

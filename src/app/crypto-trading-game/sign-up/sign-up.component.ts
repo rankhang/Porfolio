@@ -3,7 +3,7 @@ import { Firestore } from '@angular/fire/firestore';
 import { FormBuilder, FormControl, FormControlName, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { getAuth, createUserWithEmailAndPassword, Auth, getAdditionalUserInfo, UserCredential } from "firebase/auth";
-import { addDoc, collection, doc, DocumentData, DocumentReference, getFirestore, setDoc } from 'firebase/firestore';
+import { addDoc, collection, doc, DocumentData, DocumentReference, getFirestore, getDoc, writeBatch, WriteBatch } from 'firebase/firestore';
 import { CoinService } from 'src/app/coin.service';
 import { initializeFirebase } from 'src/app/firebase/initialize-firebase';
 import { GenerateRandomNum } from 'src/app/generate-random-number.service';
@@ -36,8 +36,8 @@ export class SignUpComponent implements OnInit {
       'email' : ['', Validators.compose([Validators.required, Validators.email])],
       'lname' :['', Validators.required],
       'fname' : ['', Validators.required],
-      'password' : ['', Validators.compose([Validators.required, Validators.min(6)])],
-      'retype-password' : ['', Validators.compose([Validators.required, Validators.min(6)])]
+      'password' : ['', Validators.compose([Validators.required, Validators.minLength(6)])],
+      'retype-password' : ['', Validators.compose([Validators.required, Validators.minLength(6)])]
     }
     ,{
       validators: PasswordValidator.passwordMatchValidator 
@@ -50,75 +50,41 @@ export class SignUpComponent implements OnInit {
 
   async onSignUpSubmit(form: FormGroup){
     
+    if (form.invalid || this.isLoading) return;
     this.isLoading = true;
-    if(this.signUpForm.valid){
+    const db = getFirestore(initializeFirebase.initialize());
+    try {
+      const {email, password, fname, lname} = form.value;
       const auth = getAuth();
-      //create an user object
-      
-      this.aUser = new User(form.value.email,form.value.fname,form.value.lname, new Date());
-      await this.createAccount(auth,form.value.email, form.value.password);
-    }
-    
-  }
-
-
-
-  async createAccount(auth: Auth, email:string, password: string){
-    await createUserWithEmailAndPassword(auth,email,password)
-    .then( (userCredential)=>{
-      let user =  userCredential.user;
-      const db = getFirestore(initializeFirebase.initialize());
-      this.writeNewUserToDB(this.aUser,userCredential, db);
-       this.writeInitialCoinDataToDB(db, userCredential);
-       this.route.navigate(['game/game-mode'])
-    }).catch((error) => {
-      if(error == "FirebaseError: Firebase: Error (auth/email-already-in-use)."){
-        this.toast.error({detail:"Email already in use", summary:"Please try later.", duration:10000})
-      }else{
-        this.toast.error({detail:"Create Account Failed, \n" + error, summary:"Please try later.", duration:10000})
+      // Allow a retry if Authentication succeeded but the initial batch failed.
+      const user = auth.currentUser && auth.currentUser.email === email ? auth.currentUser :
+        (await createUserWithEmailAndPassword(auth, email, password)).user;
+      if ((await getDoc(doc(db, 'User', user.uid))).exists()) {
+        await this.route.navigateByUrl('/game/home');
+        return;
       }
-      
-      
+      const batch = writeBatch(db);
+
+      batch.set(doc(db, 'User', user.uid), {
+        fname, lname, email: user.email, joinedDate: new Date(), profilePic: '',
+        gameDay: 1, gameMonth: 1, gameYear: 2022, gameHour: 0, gameMinute: 0, gameSecond: 0
+      });
+      batch.set(doc(db, 'UsersScore', user.uid), {
+        score: 0, name: fname + ' ' + lname, joinedDate: new Date()
+      });
+      this.initializeWalletsAndCoins(batch, db, user.uid);
+      await batch.commit();
+      await this.route.navigateByUrl('/game/game-mode');
+    } catch (error) {
+      this.toast.error({detail: 'Account setup failed', summary: String(error), duration: 5000});
+    } finally {
       this.isLoading = false;
-    })
+    }
   }
 
-
-  async writeNewUserToDB(newUser: User, userCredential: UserCredential,  db: Firestore){
-      try{
-        let user =  userCredential.user;
-        const docRef = await setDoc(doc(db, "User", user.uid),{
-          fname: newUser.fname,
-          lname: newUser.lname,
-          email: newUser.email,
-          joinedDate: newUser.joinedDate,
-          gameDay: 1,
-          gameMonth: 1,
-          gameYear: 2022,
-          gameHour: 0,
-          gameMinute: 0,
-          gameSecond: 0,
-          profilePic: ''
-        });
-
-        //Write  user score
-        await setDoc(doc(db, "UsersScore", user!.uid),{
-          score: 0,
-          name: newUser.lname + " " + newUser.fname,
-          joinedDate: newUser.joinedDate
-        })
-
-      }catch(e){
-        this.toast.error({detail:"Error", summary:"Write to data failed. \n" + e , duration:2000})
-        this.isLoading = false;
-      }
-  }
-
-
-  async writeInitialCoinDataToDB(db: Firestore, userCredential: UserCredential ){
-    try{
+  private initializeWalletsAndCoins(batch: WriteBatch, db: Firestore, uid: string) {
       const userColRef = collection(db, "User");
-      const userDocRef = doc(userColRef, userCredential.user.uid);
+      const userDocRef = doc(userColRef, uid);
       
       
 
@@ -162,7 +128,7 @@ export class SignUpComponent implements OnInit {
 
 
 
-        await setDoc(doc(userDocRef, "Coins", CoinService.coinName[i]),{
+        batch.set(doc(userDocRef, "Coins", CoinService.coinName[i]),{
           name: aCoin.name,
           initialPrice: aCoin.price,
           last24HoursValue: aCoin.last24HoursValue,
@@ -185,29 +151,16 @@ export class SignUpComponent implements OnInit {
 
 
         //Set up wallets to database
-        await setDoc(doc(userDocRef, "Wallets", WalletService.walletName[walletIndex]),{
+        batch.set(doc(userDocRef, "Wallets", WalletService.walletName[walletIndex]),{
           currentCapacity: ownedWallet.currentCapacity,
           coinsContent: ownedWallet.coinsContent,
           isPurchased: ownedWallet.isPurchased,
           balance: 0,
           addressId: this.makeid(30),
           maxCap: WalletService.capacity[walletIndex]
-        }).then(()=>{
-          this.isLoading = false;
         });
       }
-      
-      
-
-      
-      
-    }catch(e){
-      console.error("Error adding Coin: ", e);
-      this.isLoading = false;
-      this.toast.error({detail:"Error", duration: 2000})
-    }
   }
-
 
    makeid(length:number) {
     let result           = '';
