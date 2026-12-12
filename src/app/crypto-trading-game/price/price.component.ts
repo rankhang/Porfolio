@@ -1,9 +1,14 @@
+import { CommonModule } from '@angular/common';
 import { AfterContentChecked, AfterViewChecked, Component, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core';
 import { collection } from 'firebase/firestore';
 import { Coins } from 'src/app/models/coins.model';
 import { HomeGameComponent } from '../home-game/home-game.component';
 
 @Component({
+  standalone: true,
+  imports: [
+    CommonModule
+  ],
   selector: 'app-price',
   templateUrl: './price.component.html',
   styleUrls: ['./price.component.css']

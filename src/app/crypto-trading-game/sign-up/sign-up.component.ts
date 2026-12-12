@@ -1,10 +1,15 @@
+import { LoadingScreenComponent } from 'src/app/loading-screen/loading-screen.component';
+import { NavBarComponent } from 'src/app/nav-bar/nav-bar.component';
+import { SocialMediaLinkComponent } from 'src/app/social-media-link/social-media-link.component';
+import { CommonModule } from '@angular/common';
+import { ReactiveFormsModule } from '@angular/forms';
 import { Component, OnInit } from '@angular/core';
-import { Firestore } from '@angular/fire/firestore';
+import { Firestore } from 'firebase/firestore';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { createUserWithEmailAndPassword, getAuth } from "firebase/auth";
 import { collection, doc, getDoc, getFirestore, writeBatch, WriteBatch } from 'firebase/firestore';
-import { NgToastService } from 'ng-angular-popup';
+import { ToastService } from 'src/app/toast.service';
 import { CoinService } from 'src/app/coin.service';
 import { initializeFirebase } from 'src/app/firebase/initialize-firebase';
 import { GenerateRandomNum } from 'src/app/generate-random-number.service';
@@ -16,6 +21,14 @@ import { WalletService } from 'src/app/wallet.service';
 import { PasswordValidator } from './PasswordValidator';
 
 @Component({
+  standalone: true,
+  imports: [
+    LoadingScreenComponent,
+    NavBarComponent,
+    SocialMediaLinkComponent,
+    CommonModule,
+    ReactiveFormsModule
+  ],
   selector: 'app-sign-up',
   templateUrl: './sign-up.component.html',
   styleUrls: ['../crypto-trading-game.component.css']
@@ -29,7 +42,7 @@ export class SignUpComponent implements OnInit {
   isLoading = false;
   
 
-  constructor(fb: FormBuilder, route: Router, private toast: NgToastService) {
+  constructor(fb: FormBuilder, route: Router, private toast: ToastService) {
     this.route = route;
 
     this.signUpForm = fb.group({

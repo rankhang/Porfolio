@@ -17,6 +17,11 @@ describe('AppComponent', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('router-outlet')).toBeTruthy();
-    expect(fixture.nativeElement.querySelector('lib-ng-toast')).toBeTruthy();
+    fixture.componentInstance.toast.success({detail: 'Saved'});
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[aria-live]').textContent).toContain('Saved');
+    fixture.nativeElement.querySelector('[aria-label="Dismiss"]').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.alert')).toBeNull();
   });
 });

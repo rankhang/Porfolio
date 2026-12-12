@@ -1,9 +1,11 @@
-
-<!-- <div>
-  <input  placement="bottom" data-bs-toggle="modal" data-bs-target="#chatbot" class="chatbotIconButton" type="image" src="../../assets/icons/icons8-chat-bot-64.png" />
+<router-outlet />
+<div class="notifications" aria-live="polite" aria-atomic="true">
+  @if (toast.message(); as message) {
+    <div class="alert alert-dismissible shadow" [class.alert-success]="message.kind === 'success'"
+         [class.alert-danger]="message.kind === 'error'">
+      <strong>{{ message.detail }}</strong>
+      @if (message.summary) { <div>{{ message.summary }}</div> }
+      <button type="button" class="btn-close" aria-label="Dismiss" (click)="toast.dismiss()"></button>
+    </div>
+  }
 </div>
-
-<app-chatbot></app-chatbot> -->
-<router-outlet>
-</router-outlet>
-<lib-ng-toast></lib-ng-toast>

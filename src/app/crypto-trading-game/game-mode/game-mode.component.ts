@@ -1,12 +1,19 @@
+import { LoadingScreenComponent } from 'src/app/loading-screen/loading-screen.component';
+import { FormsModule } from '@angular/forms';
 import { Component, OnInit } from '@angular/core';
 import { Route, Router } from '@angular/router';
 import { getAuth } from 'firebase/auth';
 import {doc, getFirestore, runTransaction } from 'firebase/firestore';
 import { initializeFirebase } from 'src/app/firebase/initialize-firebase';
-import { NgToastService } from 'ng-angular-popup';
+import { ToastService } from 'src/app/toast.service';
 
 
 @Component({
+  standalone: true,
+  imports: [
+    LoadingScreenComponent,
+    FormsModule
+  ],
   selector: 'app-game-mode',
   templateUrl: './game-mode.component.html',
   styleUrls: ['./game-mode.component.css']
@@ -16,7 +23,7 @@ export class GameModeComponent implements OnInit {
   balance : number = 0
   modeString: string = "";
   isLoading = false;
-  constructor(private router: Router, private toast: NgToastService) { }
+  constructor(private router: Router, private toast: ToastService) { }
 
   ngOnInit(): void {
   }

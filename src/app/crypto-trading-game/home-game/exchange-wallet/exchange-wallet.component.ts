@@ -1,3 +1,14 @@
+import { AddFundModalComponent } from 'src/app/crypto-trading-game/add-fund-modal/add-fund-modal.component';
+import { PriceComponent } from 'src/app/crypto-trading-game/price/price.component';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { ScrollingModule } from '@angular/cdk/scrolling';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatListModule } from '@angular/material/list';
+import { MatToolbarModule } from '@angular/material/toolbar';
+import { CoinSearchPipe } from 'src/app/crypto-trading-game/coin-search.pipe';
 import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
 import { Coins } from '../../../models/coins.model';
 import { OwnedWallet } from '../../../models/ownedWallet.model';
@@ -7,6 +18,20 @@ import { Name } from '../../../name';
 type Sort = 'none' | 'newest' | 'oldest' | 'name' | 'buy' | 'sell';
 
 @Component({
+  standalone: true,
+  imports: [
+    AddFundModalComponent,
+    PriceComponent,
+    CommonModule,
+    FormsModule,
+    ScrollingModule,
+    MatButtonToggleModule,
+    MatButtonModule,
+    MatIconModule,
+    MatListModule,
+    MatToolbarModule,
+    CoinSearchPipe
+  ],
   selector: 'app-exchange-wallet',
   templateUrl: './exchange-wallet.component.html',
   styleUrls: ['./exchange-wallet.component.css']

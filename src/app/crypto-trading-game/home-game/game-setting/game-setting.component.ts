@@ -1,12 +1,19 @@
+import { LoadingScreenComponent } from 'src/app/loading-screen/loading-screen.component';
+import { FormsModule } from '@angular/forms';
 import { Component, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core';
-import { FirebaseApp } from '@angular/fire/app';
+import { FirebaseApp } from 'firebase/app';
 import { AbstractControl, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { Auth, updateProfile, User } from 'firebase/auth';
 import { collection, doc, Firestore, getFirestore, updateDoc } from 'firebase/firestore';
 import { getDownloadURL, getStorage, ref, StorageReference, uploadString } from 'firebase/storage';
-import { NgToastService } from 'ng-angular-popup';
+import { ToastService } from 'src/app/toast.service';
 
 @Component({
+  standalone: true,
+  imports: [
+    LoadingScreenComponent,
+    FormsModule
+  ],
   selector: 'app-game-setting',
   templateUrl: './game-setting.component.html',
   styleUrls: ['./game-setting.component.css']
@@ -33,7 +40,7 @@ export class GameSettingComponent implements OnInit {
 
  
 
-  constructor(private toast: NgToastService, fb: FormBuilder) {
+  constructor(private toast: ToastService, fb: FormBuilder) {
     
     
   }

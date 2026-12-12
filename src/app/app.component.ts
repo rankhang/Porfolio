@@ -1,26 +1,14 @@
-import { Component, OnChanges, OnInit, SimpleChanges, Input, inject, Inject } from '@angular/core';
-// import { Interactions } from 'aws-amplify';
-import { AuthService } from './auth.service';
-import { Router } from '@angular/router';
-
-
+import { Component, inject } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
+import { ToastService } from './toast.service';
 
 @Component({
   selector: 'app-root',
+  standalone: true,
+  imports: [RouterOutlet],
   templateUrl: './app.component.html',
-  styleUrls: ['./app.component.css']
+  styleUrl: './app.component.css'
 })
-
-
-export class AppComponent{
-  
-  title = " Khang Nguyen's Portfolio";
- 
-  
-    constructor(private router: Router) { }
-    ngOnInit(): void {
-    }
- 
-
- 
+export class AppComponent {
+  readonly toast = inject(ToastService);
 }

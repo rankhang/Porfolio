@@ -1,11 +1,22 @@
+import { LoadingScreenComponent } from 'src/app/loading-screen/loading-screen.component';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { ReactiveFormsModule } from '@angular/forms';
 import { Component, ElementRef, Input, ViewChild } from '@angular/core';
 import { GameStore } from 'src/app/crypto-trading-game/game-store.service';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { NgToastService } from 'ng-angular-popup';
+import { ToastService } from 'src/app/toast.service';
 import { OwnedWallet } from 'src/app/models/ownedWallet.model';
 import { Name } from 'src/app/name';
 
 @Component({
+  standalone: true,
+  imports: [
+    LoadingScreenComponent,
+    CommonModule,
+    FormsModule,
+    ReactiveFormsModule
+  ],
   selector: 'app-add-fund-modal',
   templateUrl: './add-fund-modal.component.html',
   styleUrls: ['./add-fund-modal.component.css']
@@ -28,7 +39,7 @@ export class AddFundModalComponent {
   @ViewChild('closeAccordionOneButtonToggle', { static: true }) closeAccordionOneButtonToggle!: ElementRef;
   @ViewChild('onCloseModalToggle', { static: true }) onCloseModalToggle!: ElementRef;
 
-  constructor(public fb: FormBuilder, private store: GameStore, private toast: NgToastService) {
+  constructor(public fb: FormBuilder, private store: GameStore, private toast: ToastService) {
 
     this.transferForm =fb.group({
       'toAccount' : ['', Validators.required],

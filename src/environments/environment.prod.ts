@@ -1,3 +1,4 @@
+import { version } from '../../package.json';
 
 export const environment = {
   firebase: {
@@ -12,7 +13,7 @@ export const environment = {
     measurementId: 'G-XYB5N1YS0H',
   },
   production: true,
-  VERSION: require('../../package.json').version,
+  VERSION: version,
   firebaseConfig: {
     apiKey: "AIzaSyBfSzbYUs1znH5a6xImSlQgDWr1fTiArXA",
     authDomain: "portfolio-a20d3.firebaseapp.com",

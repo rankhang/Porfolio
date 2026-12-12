@@ -1,9 +1,20 @@
+import { PriceComponent } from 'src/app/crypto-trading-game/price/price.component';
+import { CommonModule } from '@angular/common';
+import { BaseChartDirective } from 'ng2-charts';
+import { provideCharts, withDefaultRegisterables } from 'ng2-charts';
 import { Component, Input, OnChanges } from '@angular/core';
 import { ChartConfiguration } from 'chart.js';
 import { Coins } from '../../models/coins.model';
 import { chartSeries, Period } from '../chart-series';
 
 @Component({
+  standalone: true,
+  imports: [
+    PriceComponent,
+    CommonModule,
+    BaseChartDirective
+  ],
+  providers: [provideCharts(withDefaultRegisterables())],
   selector: 'app-coin-graph',
   templateUrl: './coin-graph.component.html',
   styleUrls: ['./coin-graph.component.css']

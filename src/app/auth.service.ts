@@ -4,7 +4,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, User 
 import { Observable } from 'rxjs';
 import { initializeFirebase } from './firebase/initialize-firebase';
 
-@Injectable()
+@Injectable({providedIn: 'root'})
 export class AuthService {
   private readonly auth = getAuth(initializeFirebase.initialize());
   readonly user$ = new Observable<User | null>(subscriber =>

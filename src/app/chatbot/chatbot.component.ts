@@ -1,6 +1,11 @@
+import { FormsModule } from '@angular/forms';
 import { Component, OnInit } from '@angular/core';
 // import { Interactions } from 'aws-amplify';
 @Component({
+  standalone: true,
+  imports: [
+    FormsModule
+  ],
   selector: 'app-chatbot',
   templateUrl: './chatbot.component.html',
   styleUrls: ['./chatbot.component.css']

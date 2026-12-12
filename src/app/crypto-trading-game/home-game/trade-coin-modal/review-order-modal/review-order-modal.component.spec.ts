@@ -1,5 +1,5 @@
 import { GameStore } from 'src/app/crypto-trading-game/game-store.service';
-import { NgToastService } from 'ng-angular-popup';
+import { ToastService } from 'src/app/toast.service';
 import { OwnedWallet } from 'src/app/models/ownedWallet.model';
 import { Name } from 'src/app/name';
 import { Coins } from 'src/app/models/coins.model';
@@ -28,7 +28,7 @@ describe('ReviewOrderModalComponent', () => {
 
   it('keeps the order and balance intact when a write fails', async () => {
     const trading = spyOn(TestBed.inject(GameStore), 'execute').and.rejectWith(new Error('offline'));
-    const toast = TestBed.inject(NgToastService);
+    const toast = TestBed.inject(ToastService);
     spyOn(toast, 'success');
     spyOn(toast, 'error');
     spyOn(component.completed, 'emit');

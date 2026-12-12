@@ -1,12 +1,12 @@
 # Portfolio and CryptoPurrency
 
-This Angular 14 portfolio includes a simulated crypto exchange at `/game`.
+This Angular 21 LTS portfolio includes a simulated crypto exchange at `/game`.
 Players can choose a starting balance, advance a simulated market, trade
 fractional coins and transfer holdings between wallets.
 
 ## Local development
 
-Use npm with the committed lockfile. Chrome or Chromium is required for Karma.
+Use Node.js 24 and npm with the committed lockfile. Chrome or Chromium is required for Karma.
 
 ```sh
 npm ci
@@ -19,9 +19,13 @@ The automated checks below use test data.
 
 ## Game architecture
 
+Standalone components use the routes in `src/app/app.routes.ts`. Opening
+`/game` loads the game routes and login screen. The protected `/game/home`
+route loads the trading screen and chart library after authentication.
+
 The game lives in `src/app/crypto-trading-game`. Angular creates one
-`GameStore` for each visit to the game screen. The screen subscribes to
-`view$` through the async pipe. Child dialogs call store methods, and leaving
+`GameStore` for each visit to the game screen. The screen reads the
+`state()` signal backed by `view$`. Child dialogs call store methods, and leaving
 the screen stops its RxJS timer.
 
 - `GameRepository` loads and saves the session and handles cash transfers and
@@ -42,9 +46,15 @@ original simulation. The next save writes the normalized history.
 ## Verification
 
 ```sh
-npm run build
-npm test -- --watch=false --browsers=ChromeHeadless
+npm run build:ci
+npm run test:ci
+bash tests/firestore-ci.sh
 ```
+
+GitHub Actions runs these checks on pushes and pull requests. The production
+build checks that the portfolio excludes the game and that login excludes
+the trading screen and charts. The emulator script requires Java 21, curl
+and sha256sum. It verifies the download and stops the emulator on exit.
 
 Set `CHROME_BIN` to the Chromium executable if Karma cannot find Chrome.
 The browser tests cover component rendering, session restoration, accounting,
@@ -52,7 +62,7 @@ date rollover and order failures.
 
 ### Firestore integration test
 
-Start the official Firestore emulator with Java in a separate terminal. The
+To run the integration test manually, start the official Firestore emulator with Java in a separate terminal. The
 example uses emulator 1.19.8 and Java 21. Run from the repository root.
 
 ```sh

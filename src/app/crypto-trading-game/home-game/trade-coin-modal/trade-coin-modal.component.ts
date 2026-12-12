@@ -1,3 +1,15 @@
+import { PriceComponent } from 'src/app/crypto-trading-game/price/price.component';
+import { ReviewOrderModalComponent } from 'src/app/crypto-trading-game/home-game/trade-coin-modal/review-order-modal/review-order-modal.component';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { ReactiveFormsModule } from '@angular/forms';
+import { ScrollingModule } from '@angular/cdk/scrolling';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatListModule } from '@angular/material/list';
+import { MatToolbarModule } from '@angular/material/toolbar';
+import { CoinSearchPipe } from 'src/app/crypto-trading-game/coin-search.pipe';
 import { Component, ElementRef, EventEmitter, Input, Output, ViewChild } from '@angular/core';
 import { FormControl } from '@angular/forms';
 import { Coins } from 'src/app/models/coins.model';
@@ -5,6 +17,21 @@ import { OwnedCoin } from 'src/app/models/ownedCoin.model';
 import { OwnedWallet } from 'src/app/models/ownedWallet.model';
 
 @Component({
+  standalone: true,
+  imports: [
+    PriceComponent,
+    ReviewOrderModalComponent,
+    CommonModule,
+    FormsModule,
+    ReactiveFormsModule,
+    ScrollingModule,
+    MatButtonToggleModule,
+    MatButtonModule,
+    MatIconModule,
+    MatListModule,
+    MatToolbarModule,
+    CoinSearchPipe
+  ],
   selector: 'app-trade-coin-modal',
   templateUrl: './trade-coin-modal.component.html',
   styleUrls: ['./trade-coin-modal.component.css']

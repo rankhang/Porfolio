@@ -1,3 +1,4 @@
+import { toSignal } from '@angular/core/rxjs-interop';
 import { Injectable, OnDestroy } from '@angular/core';
 import { User } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
@@ -33,6 +34,7 @@ export class GameStore implements OnDestroy {
   readonly db = getFirestore(this.app);
   private readonly view = new BehaviorSubject<GameView | null>(null);
   readonly view$ = this.view.asObservable();
+  readonly state = toSignal(this.view$, {requireSync: true});
   private timer?: Subscription;
   speed: Speed | null = null;
 

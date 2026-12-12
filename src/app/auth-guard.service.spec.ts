@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Router, UrlTree } from '@angular/router';
-import { RouterTestingModule } from '@angular/router/testing';
+import { provideRouter } from '@angular/router';
 import { User } from 'firebase/auth';
 import { Subject } from 'rxjs';
 import { AuthGuard } from './auth-guard.service';
@@ -14,8 +14,7 @@ describe('AuthGuard', () => {
     session = new Subject();
     decisions = [];
     TestBed.configureTestingModule({
-      imports: [RouterTestingModule],
-      providers: [AuthGuard, {provide: AuthService, useValue: {user$: session}}]
+      providers: [provideRouter([]), AuthGuard, {provide: AuthService, useValue: {user$: session}}]
     });
     TestBed.inject(AuthGuard).canActivate().subscribe(result => decisions.push(result));
   });

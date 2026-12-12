@@ -4,6 +4,7 @@ import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 
 
 @Component({
+  standalone: true,
   selector: 'app-error-message-modal',
   templateUrl: './error-message-modal.component.html',
   styleUrls: ['./error-message-modal.component.css']

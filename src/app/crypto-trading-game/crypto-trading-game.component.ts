@@ -1,3 +1,9 @@
+import { LoadingScreenComponent } from 'src/app/loading-screen/loading-screen.component';
+import { MulticolorAnimationBackgroundComponent } from 'src/app/multicolor-animation-background/multicolor-animation-background.component';
+import { NavBarComponent } from 'src/app/nav-bar/nav-bar.component';
+import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { ReactiveFormsModule } from '@angular/forms';
 import { take } from 'rxjs';
 import { FirebaseError } from 'firebase/app';
 import { Component, OnInit } from '@angular/core';
@@ -15,6 +21,15 @@ import { TopScorer } from '../models/topScorer.model';
 
 
 @Component({
+  standalone: true,
+  imports: [
+    LoadingScreenComponent,
+    MulticolorAnimationBackgroundComponent,
+    NavBarComponent,
+    CommonModule,
+    RouterLink,
+    ReactiveFormsModule
+  ],
   selector: 'app-crypto-trading-game',
   templateUrl: './crypto-trading-game.component.html',
   styleUrls: ['./crypto-trading-game.component.css']

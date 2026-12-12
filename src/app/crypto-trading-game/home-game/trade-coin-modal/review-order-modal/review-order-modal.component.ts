@@ -1,11 +1,20 @@
+import { LoadingScreenComponent } from 'src/app/loading-screen/loading-screen.component';
+import { PriceComponent } from 'src/app/crypto-trading-game/price/price.component';
+import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { GameStore } from 'src/app/crypto-trading-game/game-store.service';
 import { Coins } from 'src/app/models/coins.model';
 import { OwnedWallet } from 'src/app/models/ownedWallet.model';
 import { Name } from 'src/app/name';
-import { NgToastService } from 'ng-angular-popup';
+import { ToastService } from 'src/app/toast.service';
 
 @Component({
+  standalone: true,
+  imports: [
+    LoadingScreenComponent,
+    PriceComponent,
+    CommonModule
+  ],
   selector: 'app-review-order-modal',
   templateUrl: './review-order-modal.component.html',
   styleUrls: ['./review-order-modal.component.css']
@@ -23,7 +32,7 @@ export class ReviewOrderModalComponent {
   @Output() completed = new EventEmitter<void>();
   isLoading = false;
 
-  constructor(private store: GameStore, private toast: NgToastService) {}
+  constructor(private store: GameStore, private toast: ToastService) {}
 
   async onPlaceOrderClicked() {
     if (this.isLoading) return;

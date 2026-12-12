@@ -1,5 +1,5 @@
 <app-loading-screen [isLoading]="isLoading"></app-loading-screen>
-<ng-container *ngIf="store.view$ | async as vm">
+@if (store.state(); as vm) {
 <app-game-navbar
     [userLastName]="vm.game.lastName"
     [userFirstName]="vm.game.firstName"
@@ -96,4 +96,4 @@
   [exchangeWalletOriginalInvestment]="vm.totals.basis"></app-exchange-wallet>
 <app-game-setting [userLastName]="vm.game.lastName" [userFirstName]="vm.game.firstName"
   [db]="store.db" [user]="vm.user" [firebaseApp]="store.app"></app-game-setting>
-</ng-container>
+}

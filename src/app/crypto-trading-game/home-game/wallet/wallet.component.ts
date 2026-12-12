@@ -1,11 +1,24 @@
+import { LoadingScreenComponent } from 'src/app/loading-screen/loading-screen.component';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { ReactiveFormsModule } from '@angular/forms';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { GameStore } from 'src/app/crypto-trading-game/game-store.service';
 import { Component, Input } from '@angular/core';
 import { FormControl } from '@angular/forms';
 import { OwnedCoin } from 'src/app/models/ownedCoin.model';
 import { OwnedWallet } from 'src/app/models/ownedWallet.model';
-import { NgToastService } from 'ng-angular-popup';
+import { ToastService } from 'src/app/toast.service';
 
 @Component({
+  standalone: true,
+  imports: [
+    LoadingScreenComponent,
+    CommonModule,
+    FormsModule,
+    ReactiveFormsModule,
+    MatButtonToggleModule
+  ],
   selector: 'app-wallet',
   templateUrl: './wallet.component.html',
   styleUrls: ['./wallet.component.css']
@@ -26,7 +39,7 @@ export class WalletComponent {
   selectedOwnedCoinInTheWallet!: OwnedCoin; // this model only have 2 properties (name and amount)
   isExchangeWalletAcordionClicked = false;
 
-  constructor(private store: GameStore, private toast: NgToastService){
+  constructor(private store: GameStore, private toast: ToastService){
 
   }
 

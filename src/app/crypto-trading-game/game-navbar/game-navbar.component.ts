@@ -1,3 +1,5 @@
+import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { Component, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core';
 import { AuthService } from 'src/app/auth.service';
 import { Auth, User } from 'firebase/auth';
@@ -6,6 +8,11 @@ import { FirebaseApp } from 'firebase/app';
 import { StorageReference } from 'firebase/storage';
 
 @Component({
+  standalone: true,
+  imports: [
+    CommonModule,
+    RouterLink
+  ],
   selector: 'app-game-navbar',
   templateUrl: './game-navbar.component.html',
   styleUrls: ['./game-navbar.component.css']

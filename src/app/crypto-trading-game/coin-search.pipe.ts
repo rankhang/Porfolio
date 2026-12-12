@@ -1,7 +1,7 @@
 import { Pipe, PipeTransform } from '@angular/core';
 import { Coins } from '../models/coins.model';
 
-@Pipe({name: 'coinSearch'})
+@Pipe({standalone: true, name: 'coinSearch'})
 export class CoinSearchPipe implements PipeTransform {
   transform(coins: Coins[], query: string) {
     const search = query.trim().toLowerCase();

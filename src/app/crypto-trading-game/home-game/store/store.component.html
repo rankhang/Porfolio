@@ -16,7 +16,7 @@
                   <div class="row border-bottom" style="background-color: rgb(167, 196, 207);">
                     <div class="col-4 pt-2">
                       <div class=" text-center">
-                        <img height="100px" src="../../assets/game/wallets/{{wallet.name}}.png">
+                        <img height="100px" src="../../assets/game/wallets/{{wallet.name.replaceAll(' ', '-')}}.png">
                           <div *ngFor="let ownedWallet of ownedWallets">
                             <div *ngIf="ownedWallet.walletName == wallet.name">
                               <button class="btn btn-primary" *ngIf="!ownedWallet.isPurchased; else notPurchased" (click)="onBuyButtonClicked(i)">Buy</button>

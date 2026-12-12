@@ -1,3 +1,5 @@
+import { ScrollingModule } from "@angular/cdk/scrolling";
+import { CommonModule } from '@angular/common';
 import { Component, ElementRef, Input, ViewChild } from '@angular/core';
 import { GameStore } from 'src/app/crypto-trading-game/game-store.service';
 import { MatDialog } from '@angular/material/dialog';
@@ -7,6 +9,11 @@ import { Wallet } from 'src/app/models/wallet.model';
 import { WalletService } from 'src/app/wallet.service';
 
 @Component({
+  standalone: true,
+  imports: [
+    ScrollingModule,
+    CommonModule
+  ],
   selector: 'app-store',
   templateUrl: './store.component.html',
   styleUrls: ['./store.component.css']

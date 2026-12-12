@@ -1,6 +1,21 @@
+import 'bootstrap/js/src/collapse.js';
+import 'bootstrap/js/src/dropdown.js';
+import { LoadingScreenComponent } from 'src/app/loading-screen/loading-screen.component';
+import { MulticolorAnimationBackgroundComponent } from 'src/app/multicolor-animation-background/multicolor-animation-background.component';
+import { CoinGraphComponent } from 'src/app/crypto-trading-game/coin-graph/coin-graph.component';
+import { GameNavbarComponent } from 'src/app/crypto-trading-game/game-navbar/game-navbar.component';
+import { ExchangeWalletComponent } from 'src/app/crypto-trading-game/home-game/exchange-wallet/exchange-wallet.component';
+import { WalletComponent } from 'src/app/crypto-trading-game/home-game/wallet/wallet.component';
+import { StoreComponent } from 'src/app/crypto-trading-game/home-game/store/store.component';
+import { BuyCoinModalComponent } from 'src/app/crypto-trading-game/home-game/trade-coin-modal/trade-coin-modal.component';
+import { GameSettingComponent } from 'src/app/crypto-trading-game/home-game/game-setting/game-setting.component';
+import { CommonModule } from '@angular/common';
+import { ScrollingModule } from '@angular/cdk/scrolling';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { NgToastService } from 'ng-angular-popup';
+import { ToastService } from 'src/app/toast.service';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../auth.service';
 import { InfoText } from '../../info-text';
@@ -9,6 +24,22 @@ import { GameStore } from '../game-store.service';
 import { Speed } from '../simulation.service';
 
 @Component({
+  standalone: true,
+  imports: [
+    LoadingScreenComponent,
+    MulticolorAnimationBackgroundComponent,
+    CoinGraphComponent,
+    GameNavbarComponent,
+    ExchangeWalletComponent,
+    WalletComponent,
+    StoreComponent,
+    BuyCoinModalComponent,
+    GameSettingComponent,
+    CommonModule,
+    ScrollingModule,
+    MatButtonToggleModule,
+    MatTooltipModule
+  ],
   selector: 'app-home-game',
   templateUrl: './home-game.component.html',
   styleUrls: ['./home-game.component.css'],
@@ -21,7 +52,7 @@ export class HomeGameComponent implements OnInit, OnDestroy {
   private destroyed = false;
 
   constructor(readonly store: GameStore, private auth: AuthService,
-              private router: Router, private toast: NgToastService) {}
+              private router: Router, private toast: ToastService) {}
 
   async ngOnInit() {
     try {

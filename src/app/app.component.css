@@ -1,8 +1,7 @@
-.chatbotIconButton{
-    height:7%;
-    float:right;
-    right: 5%;
-    position: absolute;
-    bottom: 5%;
+.notifications {
+  position: fixed;
+  inset: 1rem 1rem auto auto;
+  z-index: 1100;
+  width: min(23rem, calc(100vw - 2rem));
+  overflow-wrap: anywhere;
 }
-
