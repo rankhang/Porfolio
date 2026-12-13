@@ -1,0 +1,106 @@
+@model Management
+@{var g=Model.Game;
+var beforeKickoff=g.Status is Stage.Open or Stage.Closed or Stage.Scheduled;
+var confirmed=g.Confirmed.ToList();
+var eligible=confirmed.Where(p=>p.Person.Id>0).ToList();
+var teams=g.Teams.OrderBy(t=>t.Id).ToList();
+var available=Model.Members.Where(m=>!g.Roster.Any(r=>r.Person.Id==m.Id && r.Status!=Place.Cancelled)).ToList();
+var hasTeams=teams.Count>0;
+var picking=g.Drafting && (confirmed.Any(p=>p.Team==null) || teams.Any(t=>t.CaptainId==null));
+}
+<div class="intro"><div><h1 translate="no">@g.Title</h1><small>@g.Start.ToString("ddd, MMM d · h:mm tt") · @g.Status</small></div>
+<a href="/Desk/Game/@g.Id">View game →</a></div>
+<div class="roster-links">
+<a href="#players"><i class="bi bi-people"></i> Players</a>
+@if(beforeKickoff){<a href="#team-setup"><i class="bi bi-shuffle"></i> Team selection</a>}
+@if(hasTeams){<a href="#team-state"><i class="bi bi-diagram-3"></i> Formations</a>}
+</div>
+<section id="players" class="box mb-3">
+<div class="section-title flex-wrap"><h2>Players</h2>
+<small>@confirmed.Count/@g.Capacity confirmed · @g.Waiting.Count() waiting</small></div>
+@if(g.Status==Stage.Open && available.Any()){
+<form method="post" class="roster-add" asp-action="Change" asp-route-id="@g.Id">
+<select name="member" aria-label="Register a member" required>
+<option value="">Choose a member</option>
+@foreach(var p in available){<option value="@p.Id" translate="no">@p.Name</option>}
+</select>
+<button class="soft" name="command" value="Add"><i class="bi bi-plus-lg"></i> Add to roster</button>
+</form>}
+@foreach(var group in new[]{g.Confirmed,g.Waiting}){
+if(!group.Any())continue;
+<section class="roster-group"><h3>@(group.First().Status==Place.Waitlisted?"Waiting list":"Confirmed players") · @group.Count()</h3>
+@foreach(var p in group){
+<div class="recent flex-wrap roster-player" id="player@(p.Person.Id)">
+<partial name="_Avatar" model="p.Person"/><div class="roster-name" translate="no">@p.Person.Name<small>@p.Host</small></div>
+@if(p.Team is int teamId && g.Teams.FirstOrDefault(t=>t.Id==teamId) is Side team){
+<span class="roster-side" translate="no"><i style="background:@team.Color"></i>@team.Name</span>}
+@if(p.Status==Place.Confirmed && Model.Finished && g.Status==Stage.Completed){
+<form class="actions" method="post" asp-action="Team" asp-route-id="@g.Id" asp-route-member="@p.Person.Id">
+<select class="form-select w-auto" aria-label="Attendance" name="attendance">@foreach(var a in Enum.GetValues<Presence>()){<option selected="@(a==p.Attendance)">@a</option>}</select>
+<button name="operation" value="Attendance" class="soft">Record</button>
+</form>}
+@if(beforeKickoff){<form method="post" asp-action="Change" asp-route-id="@g.Id" asp-route-member="@p.Person.Id">
+@if(p.Status==Place.Waitlisted&&g.Free>0){<button class="soft" name="command" value="Promote">Promote</button>}
+@if(g.FinalDay && p.Status==Place.Confirmed && p.Person.Id>0){
+<button class="soft" name="command" value="Late" data-ask="Release this spot and record a late cancellation?">Late cancellation</button>}
+<button class="soft" name="command" value="Remove" data-ask="Remove this player from the game?">Remove</button></form>}
+</div>}
+</section>}
+
+</section>
+<partial name="_Tools" model="g"/>
+@if(g.Declined.Any()){<details class="box mb-3"><summary>Not playing · @g.Declined.Count()</summary>
+@foreach(var p in g.Declined){<div class="recent" translate="no">@p.Person.Name</div>}</details>}
+@if(Model.Finished && g.Status is not (Stage.Cancelled or Stage.Draft) && g.Teams.Count==2){<partial name="_ScoreEditor" model="g"/>}
+@if(g.FinalDay){
+var players=g.Confirmed.Where(p=>p.Person.Id>0).ToList();
+<details class="box mb-3"><summary>Reconfirmed · @players.Count(p=>p.Reconfirmed) / @players.Count</summary>
+<p>Players keep their spots even if they haven’t replied.</p>
+@foreach(var p in players.OrderBy(p=>p.Reconfirmed)){
+<div class="recent"><div translate="no">@p.Person.Name</div><small>@(p.Reconfirmed?"Reconfirmed":"Awaiting reply")</small></div>}
+</details>}
+
+@if(beforeKickoff){
+<section id="team-setup" class="box mb-4 team-setup">
+<h2>Team selection</h2>
+<div class="roster-methods">
+@if(g.Drafting || teams.Count<=2){
+<div>
+<h3><i class="bi bi-people"></i> Captain draft</h3>
+@if(g.Drafting){
+<a class="primary" href="/Draft/Room/@g.Id">Open captain draft</a>
+}else if(eligible.Count<2){
+<p>Confirm two members to choose captains.</p>
+}else{
+<p>Starting the captain draft closes voting immediately.</p>
+<form asp-controller="Draft" asp-action="Start" asp-route-id="@g.Id" method="post" class="captain-fields">
+@for(int i=0;i<2;i++){
+<label>@(i==0?"First pick":"Second pick") · @(teams.ElementAtOrDefault(i)?.Name??Squad.DefaultSide(i,g.Capacity,teams.FirstOrDefault()?.Name).Name)
+<select name="@(i==0?"first":"second")" required>
+<option value="">Choose captain</option>
+@foreach(var p in eligible){<option translate="no" value="@p.Person.Id">@p.Person.Name</option>}
+</select></label>}
+<button class="primary" data-ask="@(g.Confirmed.Any(p=>p.Team!=null)?"Replace current lineups and return everyone except the captains to the player list?":null)">Start draft</button>
+</form>
+}
+</div>}
+<div>
+<h3><i class="bi bi-shuffle"></i> Auto balance</h3>
+<p>Split confirmed players into two teams by headcount and skill.</p>
+@if(confirmed.Count>=2){<partial name="_Balance" model="BalanceOption.For(g)"/>}
+else{<small>Confirm at least two players first.</small>}
+</div>
+</div>
+</section>}
+@if(hasTeams){
+<div id="team-state" class="section-title flex-wrap mb-3">
+<div><h2>Formations</h2><small>@(g.Published?"Published":"Unpublished")</small></div>
+@if(!g.ResultPosted && g.Status is not (Stage.Cancelled or Stage.Draft)){
+@if(picking){<a class="soft" href="/Draft/Room/@g.Id">Open captain draft</a>}
+else{
+<form method="post" asp-action="Team" asp-route-id="@g.Id">
+<button name="operation" value="Publish" class="primary">Publish teams</button>
+</form>}}
+</div>
+<div id="formation" class="teamgrid mb-3"><partial name="~/Views/Desk/_Teams.cshtml" model="g"/></div>
+}

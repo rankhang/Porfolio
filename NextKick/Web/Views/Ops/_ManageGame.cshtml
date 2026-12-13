@@ -1,0 +1,18 @@
+@model Card
+@{var canSkip=Model.Start>((Board)ViewData["Board"]!).Now && Model.Status is Stage.Open or Stage.Scheduled or Stage.Closed;}
+<div class="recent flex-wrap manage-game">
+  <div><a href="/Desk/Game/@Model.Id">@Model.Title</a>
+    <small>@Model.Start.ToString("ddd, MMM d · h:mm tt") · @Model.Status</small>
+    <small>@Model.Confirmed.Count() confirmed · @Model.Waiting.Count() waiting · @Model.Free free</small>
+  </div>
+  <div class="actions">
+    @if(Model.Status!=Stage.Draft){<a class="soft" href="/Ops/Roster/@Model.Id">Roster</a>}
+    @if(Model.Status is not (Stage.Cancelled or Stage.Completed)){<a href="/Ops/Edit/@Model.Id?club=@Model.Club">Edit</a>}
+    <a href="/Ops/Edit/@Model.Id?club=@Model.Club&duplicate=true">Duplicate</a>
+  </div>
+</div>
+@if(Model.Status!=Stage.Draft && (Model.Weekly||canSkip)){
+<form class="actions calendar-actions" asp-controller="Match" asp-action="Schedule" asp-route-id="@Model.Id" method="post">
+@if(Model.Weekly){<button name="command" value="Stop" data-ask="Stop creating new games? Existing dates will stay on the calendar.">Stop weekly schedule</button>}
+@if(canSkip){<button name="command" value="Skip" data-ask="Cancel this game and notify the group? Other dates will stay scheduled.">Cancel game</button>}
+</form>}

@@ -1,0 +1,64 @@
+@inject IWebHostEnvironment Env
+@inject IConfiguration Config
+@{
+    var b=ViewData["Board"] as Board;
+    var pageName=ViewData["Page"] as string??ViewContext.RouteData.Values["action"]?.ToString();
+    var currentGame=Model switch { Card card=>card.Id, Management management=>management.Game.Id, DraftRoom room=>room.Id, _=>(ViewData["Selected"] as Card)?.Id };
+    var teamLink=b?.Upcoming.Any(g=>g.Id==currentGame)==true?"&game="+currentGame:"";
+    var authed=User.Identity?.IsAuthenticated==true;
+    var demo=Demo.Enabled(Env,Config);
+}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Orlando Viet Soccer · @(ViewData["Title"]??(pageName=="Index"?"Home":pageName??"Account"))</title>
+<meta name="theme-color" content="#064937">
+<link rel="icon" href="/mark.svg">
+<link rel="stylesheet" href="/lib/bootstrap/dist/css/bootstrap.min.css"><link rel="stylesheet" href="/icons.css"><link rel="stylesheet" href="/css/site.css" asp-append-version="true">
+<script src="/js/theme.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap bar">
+<a class="brand" href="@(b==null?"/":"/?club="+b.Club)"><img alt="" src="/mark.svg" width="44" height="44"><strong>Orlando <span>Viet Soccer</span></strong></a>
+@if(b!=null){
+<nav aria-label="Main">
+@foreach(var n in new[]{("Index","Home","house-door"),("Games","Games","calendar3"),("Teams","Teams","people"),("Profile","Profile","person"),("Admin","Admin","sliders")}){
+if(n.Item1=="Admin"&&!b.Me.Admin)continue;
+<a href="/@(n.Item1=="Admin"?"Ops/Index":"Desk/"+n.Item1)?club=@b.Club@(n.Item1=="Teams"?teamLink:"")" aria-current="@(pageName==n.Item1||pageName=="Game"&&n.Item1=="Games"?"page":null)"><i class="bi bi-@n.Item3"></i>@n.Item2</a>
+}
+</nav>
+}
+<div class="tools">
+<button id="language" type="button" title="Tiếng Việt" lang="vi">VI</button>
+@if(b!=null){
+<a class="icon" href="/Desk/Inbox?club=@b.Club" aria-label="Notifications"><i class="bi bi-bell"></i>@if(b.Alerts.Any(a=>!a.Read)){<em></em>}</a>
+}
+<div class="dropdown"><button class="account" data-bs-toggle="dropdown" aria-label="Account and appearance" aria-expanded="false">
+@if(b!=null){<partial name="_Avatar" model="b.Me"/>}else{<i class="bi bi-gear" aria-hidden="true"></i>}<i class="bi bi-chevron-down"></i></button>
+<div class="dropdown-menu dropdown-menu-end shadow-sm">
+@if(b!=null){<strong class="dropdown-header">@b.Me.Name @if(b.Me.Admin){<span>· @(b.Me.Owner?"Owner":"Admin")</span>}</strong>
+}
+<a class="dropdown-item" href="/Desk/Faq">FAQ &amp; game rules</a>
+<button class="dropdown-item" id="mode">Toggle dark mode</button>
+@if(authed){
+<a class="dropdown-item" href="/Desk/Profile?club=@b?.Club">Edit profile</a>
+@if(User.IsInRole("SystemAdmin")){<a class="dropdown-item" href="/SystemAdmin">System settings</a>}
+<form method="post" action="/Identity/Account/Logout?returnUrl=%2F" asp-antiforgery="true"><button class="dropdown-item">Sign out</button></form>
+}
+@if(demo && (!authed || b?.Me.Sample==true)){
+<hr class="dropdown-divider"><small class="dropdown-header">Development preview</small>
+<form method="post" asp-controller="Desk" asp-action="Switch"><button name="admin" value="true" class="dropdown-item">Try organizer view</button><button name="admin" value="false" class="dropdown-item">Try member view</button></form>
+}
+</div></div></div></div></header>
+<main id="main" tabindex="-1" class="wrap @(b==null?"plain":"")">@RenderBody()</main>
+<div id="feedback" role="status" aria-live="polite">@TempData["Message"]</div>
+<dialog id="confirm"><h2>Cancel your registration?</h2><p>Your spot may be offered to the next waiting player.</p><form method="dialog" class="actions"><button value="no" class="soft">Keep my spot</button><button value="yes" class="danger">Cancel registration</button></form></dialog>
+<script src="/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/site.js" asp-append-version="true"></script>
+<script src="/js/language.js" asp-append-version="true"></script>
+<script src="/js/match.js" asp-append-version="true"></script>
+@if(Context.Request.Path.StartsWithSegments("/Identity")){<script src="/lib/jquery/dist/jquery.min.js"></script>}
+@await RenderSectionAsync("Scripts",required:false)
+</body></html>

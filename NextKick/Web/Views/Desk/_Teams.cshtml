@@ -1,0 +1,89 @@
+@model Card
+@{
+var action=ViewContext.RouteData.Values["action"]?.ToString();
+var roster=action=="Roster" && Model.Admin;
+var board=(Board)ViewData["Board"]!;
+var upcoming=Model.Start>board.Now && Model.Status is Stage.Open or Stage.Scheduled or Stage.Closed;
+}
+@foreach(var team in Model.Teams){
+var edit=upcoming && (roster || action=="Teams" && (Model.Admin || team.CaptainId==Model.Member));
+var players=Model.Confirmed.Where(x=>x.Team==team.Id).ToList();
+<section id="side-@team.Id" class="box lineup" style="border-top:5px solid @team.Color">
+<div class="section-title"><h2 translate="no">@team.Name</h2><small>@players.Count players</small></div>
+@if(team.Jersey!=null){<span class="shirt"><i style="background:@team.Color"></i>@team.Jersey</span>}
+@if(edit && (Model.Admin || players.Count>0)){
+<details class="kit">
+<summary>@(Model.Admin?"Formation & jersey":"Formation presets")</summary>
+@if(Model.Admin){
+<form class="actions" method="post" asp-controller="Matchday" asp-action="Layout" asp-route-id="@Model.Id" asp-route-squad="@team.Id" asp-route-roster="@roster">
+<label>Jersey color<select name="jersey" required><option value="">Choose color</option>
+@foreach(var color in League.Jerseys.Keys){<option value="@color" selected="@(team.Jersey==color)">@color</option>}
+</select></label><button class="soft">Save color</button></form>}
+@if(players.Count>0){
+<form class="actions" method="post" asp-controller="Matchday" asp-action="Layout" asp-route-id="@Model.Id" asp-route-squad="@team.Id" asp-route-roster="@roster">
+<label>Formation preset<select name="shape" required>
+@foreach(var shape in League.Shapes.Where(k=>Model.PlayersPerSide==null||k.Value.Sum()==Model.PlayersPerSide)){
+<option value="@shape.Key">@shape.Key · @(shape.Value.Sum())v@(shape.Value.Sum())</option>}
+</select></label><button class="primary" data-ask="Rearrange this team and pair extra players as substitutes?">Apply formation</button></form>
+<small>Existing pairs stay together. Extra players share a spot.</small>}
+</details>}
+@if(Model.PlayersPerSide is int size){
+var spots=players.Count(p=>p.SharesWith==null);
+<small class="field-count">@(size)v@(size) · @spots / @size field spots</small>
+@if(edit && spots>size){<small class="d-block">Pair substitutes to fit the field.</small>}
+}
+@if(roster && !Model.Drafting && upcoming && players.Any(p=>p.Person.Id>0)){
+<form class="captain-choice" method="post" asp-controller="Match" asp-action="Captain" asp-route-id="@Model.Id" asp-route-squad="@team.Id">
+<label>Team captain
+<select name="member" class="form-select">
+<option value="">No captain</option>
+@foreach(var p in players.Where(p=>p.Person.Id>0)){
+<option translate="no" value="@p.Person.Id" selected="@(team.CaptainId==p.Person.Id)">@p.Person.Name</option>}
+</select></label>
+<button class="soft">Save captain</button>
+</form>
+<small>Captains can edit their team’s formation. Organizers publish the lineup.</small>
+}
+@if(edit && !Model.Admin){<p class="captain-note">You’re captain. An organizer will publish your changes.</p>}
+@if(players.Count>0){
+<details class="pitch-panel" open="@(edit || action=="Teams")">
+<summary>Formation @if(!edit){<small class="ms-2"><i class="bi bi-lock" aria-hidden="true"></i> <span>View only</span></small>}</summary>
+@if(edit){<small>Drag a player onto a teammate or tap two players to share a spot. Tap a pair to separate them.</small>
+<form method="post" asp-controller="Match" asp-action="Update" asp-route-id="@Model.Id" class="move-form"></form>}
+<div class="pitch" data-title="@Model.Title · @team.Name" data-color="@team.Color">
+<div class="circle"></div>
+@for(int i=0;i<players.Count;i++){
+    var p=players[i];
+    if(p.SharesWith!=null)continue;
+    var partner=players.Find(other=>other.SharesWith==p.Person.Id);
+    var columns=Math.Max(1,(int)Math.Ceiling(Math.Sqrt(players.Count*0.75)));
+    var rows=(players.Count+columns-1)/columns;
+    var row=i/columns;
+    var across=Math.Min(columns,players.Count-row*columns);
+    var x=p.X??((2*(i%columns)+1)*50/across);
+    var y=p.Y??(100-(row*2+1)*100/(2*rows));
+    string Short(Spot item){
+        var first=item.Person.Name.Split(' ')[0];
+        return players.Count(o=>o.Person.Name.Split(' ')[0]==first)>1?item.Person.Name:first;
+    }
+    var label=partner==null?Short(p):Short(partner)+" / "+Short(p);
+    var full=partner==null?p.Person.Name:partner.Person.Name+" / "+p.Person.Name;
+    <button type="button" class="marker @(partner!=null?"paired":"")" data-player="@p.Person.Id" data-partner="@partner?.Person.Id"
+        style="left:@(x)%;top:@(y)%;--team:@team.Color;--ink-marker:@(team.Jersey is "Yellow" or "White"?"#12352b":"white")" disabled="@(!edit)" aria-label="@full" title="@full" translate="no">
+      <b>@(partner==null?p.Person.Initials:partner.Person.Initials[..1]+"/"+p.Person.Initials[..1])</b><span>@label</span>
+    </button>
+}
+</div>
+<button type="button" class="soft export"><i class="bi bi-download"></i> Save lineup image</button>
+</details>}
+@foreach(var player in players.Where(p=>p.SharesWith==null)){
+var sub=players.Find(other=>other.SharesWith==player.Person.Id);
+<div class="recent role-row" id="role-@Model.Id-@player.Person.Id">
+<partial name="_Avatar" model="player.Person"/>
+<div><span translate="no">@if(sub!=null){<text>@sub.Person.Name / </text>}@player.Person.Name</span>
+@if(team.CaptainId!=null && (team.CaptainId==player.Person.Id||team.CaptainId==sub?.Person.Id)){
+<small class="captain-tag"><b>Captain</b> · @(team.CaptainId==player.Person.Id?player.Person.Name:sub?.Person.Name)</small>}
+</div>
+@if(edit && sub!=null){<button type="button" class="soft separate" data-player="@player.Person.Id">Separate</button>}
+</div>}
+</section>}

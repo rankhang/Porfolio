@@ -1,0 +1,35 @@
+@model Card
+@{var g=Model;ViewData["HomeHero"]=false;}
+<div class="section-title"><a href="/Desk/Games?club=@g.Club">← All games</a>
+@if(g.Admin && g.Status==Stage.Draft){<a href="/Ops/Edit/@g.Id?club=@g.Club">Edit draft →</a>}
+else if(g.Admin){<a href="/Ops/Roster/@g.Id">Manage roster →</a>}</div>
+@if(g.Start>((Board)ViewData["Board"]!).Now && g.Status is Stage.Open or Stage.Closed or Stage.Scheduled){
+<div class="actions mb-3">
+@if(g.Drafting){<a class="primary" href="/Draft/Room/@g.Id">Open captain draft</a>}
+@if(g.Admin && g.Confirmed.Count()>=2){<partial name="_Balance" model="BalanceOption.For(g)"/>}
+@if(g.HasFormation || g.Admin && g.Teams.Any()){
+<a class="soft" href="/Desk/Teams?club=@g.Club&amp;game=@g.Id">@(g.IsCaptain||g.Admin?"Edit formation →":"View formations")</a>}
+</div>}
+else if(g.Status==Stage.Live && g.HasFormation){
+<a class="soft mb-3" href="/Desk/Teams?club=@g.Club&amp;game=@g.Id">View formations</a>}
+@if(g.ResultPosted){<partial name="_Result" model="g"/>}
+<div class="dashboard"><section class="left">
+<partial name="_Hero" model="g"/>
+<div class="box mt-4"><h2>Confirmed players · @g.Confirmed.Count()/@g.Capacity</h2>
+<ol class="players">@foreach(var s in g.Confirmed){<li><partial name="_Avatar" model="s.Person"/> @s.Person.Name</li>}
+@for(int i=0;i<g.Free;i++){<li class="muted">Available spot</li>}</ol></div>
+</section><aside>
+@if(g.Declined.Any()){
+<details class="box"><summary>Not playing · @g.Declined.Count()</summary>
+@foreach(var p in g.Declined){<div class="recent" translate="no">@p.Person.Name</div>}
+</details>}
+<partial name="_Extras" model="g"/>
+<section class="box"><h2>Game information</h2>
+<a class="d-inline-block mt-2" href="/Desk/Faq">FAQ &amp; game rules</a><p>@g.Info</p><b>@g.Venue</b><p>@g.Address</p>
+<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=@Uri.EscapeDataString(g.Venue+" "+g.Address)">Get directions ↗</a>
+<p>@g.Instructions</p><small>All times in @g.ZoneName</small></section>
+<section class="box"><h2>Waiting list · @g.Waiting.Count()</h2>
+<ol class="players">@foreach(var s in g.Waiting){<li><partial name="_Avatar" model="s.Person"/> @s.Person.Name</li>}</ol>
+@if(!g.Waiting.Any()){<small>Nobody is waiting.</small>}</section>
+@if(g.Published){<partial name="_Teams" model="g"/>}
+</aside></div>

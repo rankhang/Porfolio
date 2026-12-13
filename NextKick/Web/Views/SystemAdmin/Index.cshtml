@@ -1,0 +1,16 @@
+@model SystemView
+<h1>System settings</h1>
+<form class="box wideform" method="post" asp-action="Edit">
+<input type="hidden" name="operation" value="settings">
+<label>Global notice<textarea name="news" maxlength="300">@Model.Announcement</textarea></label>
+<button class="primary">Save settings</button></form>
+<h2 class="my-3">Orlando Viet Soccer</h2>
+@foreach(var group in Model.Active.Concat(Model.Archived)){
+var active=Model.Active.Contains(group);
+<form method="post" class="recent" asp-action="Edit" asp-route-id="@group.Id" asp-route-operation="club">@group.Name
+<button class="soft" name="enable" value="@((!active).ToString())">@(active?"Archive":"Restore")</button></form>}
+<h2 class="my-3">Accounts</h2>
+@foreach(var player in Model.People){
+<form method="post" class="recent" asp-action="Edit" asp-route-id="@player.Id" asp-route-operation="account">
+<div>@player.Name <small>@player.Email</small></div>
+<button class="soft" name="enable" value="@player.Disabled.ToString()">@(player.Disabled?"Restore":"Suspend")</button></form>}

@@ -1,0 +1,6 @@
+@model Board
+<div class="intro"><h1>Games</h1><div class="actions flex-wrap"><a class="soft" href="/Desk/Faq"><i class="bi bi-question-circle" aria-hidden="true"></i> FAQ &amp; game rules</a>@if(Model.Me.Admin){<a class="primary" href="/Ops/Edit?club=@Model.Club">＋ Create game</a>}</div></div>
+<partial name="_Stats" model="Model"/>
+<h2>Upcoming</h2><div class="box rows mb-4">@foreach(var g in Model.Upcoming){<partial name="_Row" model="g"/>}
+@if(!Model.Upcoming.Any()){<p>No upcoming games.</p>}</div>
+<h2>Previous and cancelled</h2><div class="box rows">@if(!Model.Games.Any(g=>g.Status is Stage.Cancelled or Stage.Completed)){<p>No previous games yet.</p>}@foreach(var g in Model.Games.Where(g=>g.Status is Stage.Cancelled or Stage.Completed).Reverse()){<partial name="_Row" model="g"/>}</div>

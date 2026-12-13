@@ -1,0 +1,23 @@
+@model Card
+<section id="result" class="box mb-3">
+<div class="section-title"><h2>Final score</h2>@if(Model.ResultPosted){<a href="/Desk/Game/@Model.Id#result">View result</a>}</div>
+@if(Model.Teams.Any(t=>!Model.Confirmed.Any(e=>e.Team==t.Id))){
+<p>Each team needs at least one player.</p>
+}else{
+<form method="post" asp-controller="Matchday" asp-action="Result" asp-route-id="@Model.Id">
+<div class="score-inputs">
+@foreach(var t in Model.Teams){
+<label><span translate="no">@t.Name</span><input type="number" min="0" max="99" required name="scores[@t.Id]" value="@t.Score"></label>}
+</div>
+<details class="kit"><summary>Goals and assists</summary>
+@foreach(var t in Model.Teams){
+<div class="stat-line"><b translate="no">@t.Name</b><small>Goals</small><small>Assists</small></div>
+@foreach(var p in Model.Confirmed.Where(p=>p.Team==t.Id)){
+<div class="stat-line"><span translate="no">@p.Person.Name</span>
+<input type="number" aria-label="Goals · @p.Person.Name" min="0" max="99" name="goals[@p.Person.Id]" value="@p.Goals" required>
+<input type="number" aria-label="Assists · @p.Person.Name" min="0" max="99" name="assists[@p.Person.Id]" value="@p.Assists" required></div>
+}}
+</details>
+<button class="primary" data-ask="Save the final score and open voting?">@(Model.ResultPosted?"Update result":"Post result")</button>
+</form>}
+</section>

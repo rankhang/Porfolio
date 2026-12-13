@@ -1,0 +1,5 @@
+@page
+@model Web.ConfirmationModel
+<h1>Confirm your email</h1>
+@if(Model.Success){<p>Your account is ready.</p><a class="primary" asp-page="./Login" asp-route-returnUrl="@Model.Next">Sign in to continue</a>}
+else {<p>This link is invalid or expired.</p><a asp-page="./ResendEmailConfirmation">Request another email</a>}

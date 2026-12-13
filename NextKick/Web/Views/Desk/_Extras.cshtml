@@ -1,0 +1,29 @@
+@model Card
+@{var g=Model;var me=g.Mine;var guests=g.Guests.ToList();}
+@if(g.Status is Stage.Open or Stage.Scheduled or Stage.Closed){
+<section class="box extras">
+<h2>Game day</h2>
+@if(g.Status!=Stage.Completed){<p data-forecast="@g.Id" aria-live="polite">Checking the Orlando forecast…</p>
+<a href="https://forecast.weather.gov/MapClick.php?lat=28.5383&amp;lon=-81.3792" rel="noopener" target="_blank">National Weather Service ↗</a>}
+@if(me?.Status==Place.Confirmed&&(guests.Count>0||g.Status==Stage.Open)){
+<hr>
+@if(guests.Count>0){
+<h2>Your guests</h2>
+@foreach(var guest in guests){
+<form class="recent flex-wrap guest-entry" asp-controller="Match" asp-action="Guest" asp-route-id="@g.Id" method="post">
+<input type="hidden" name="guestId" value="@(-guest.Person.Id)">
+<div><b translate="no">@guest.Person.Name</b><small>@(guest.Status==Place.Pending?"Awaiting approval":guest.Status.ToString())</small></div>
+<button class="soft" name="command" value="Withdraw" data-ask="Remove this guest?">Remove guest</button>
+</form>}
+<small class="d-block my-2">Cancelling your spot also cancels all your guests.</small>
+}
+@if(g.Status==Stage.Open){
+<details class="guest-request">
+<summary>@(guests.Count==0?"Bring guests":"Add more guests")</summary>
+<form asp-controller="Match" asp-action="Guest" asp-route-id="@g.Id" method="post">
+<label class="w-100 mt-2">Guest names<textarea name="name" rows="3" required aria-describedby="guest-help"></textarea></label>
+<small id="guest-help" class="d-block mb-2">Enter one name per line. Each guest needs organizer approval and may be waitlisted.</small>
+<button class="primary" name="command" value="Request">Request guest spots</button></form>
+</details>}
+}
+</section>}

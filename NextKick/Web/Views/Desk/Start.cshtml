@@ -1,0 +1,28 @@
+@if(User.Identity?.IsAuthenticated==true){
+<section class="box signin">
+<h1>Orlando Viet Soccer</h1>
+@if(ViewData["Pending"] is true){
+<h2>Waiting for approval</h2><p>Your request was sent. An organizer will review it before you can see games.</p>
+<a class="primary" href="/">Check status</a>
+}else{<p>Access is unavailable. Please contact an organizer.</p>}
+<p><a href="/Desk/Faq">FAQ &amp; game rules</a></p>
+</section>
+}else{
+<section class="hero welcome">
+    <div class="topline"><i class="bi bi-geo-alt" aria-hidden="true"></i>Orlando, Florida</div>
+    <h1>Pickup soccer.<br><span>Local friends.</span></h1>
+    <p>Join Orlando’s Vietnamese soccer community. Find the next game, save your spot and see who’s playing.</p>
+    <div class="actions">
+        <a class="lime" href="/Identity/Account/Login">Sign in <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+        <a class="glass" href="/Identity/Account/Register">Register</a>
+    </div>
+</section>
+<section class="guide">
+    <div class="section-title"><h2>How to play</h2><a href="/Desk/Faq">FAQ &amp; game rules <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div>
+    <ol class="box">
+        <li><i class="bi bi-person-check" aria-hidden="true"></i><div><h3>Join the group</h3><p>Register with a name your friends recognize. An organizer will approve your request.</p></div></li>
+        <li><i class="bi bi-calendar-check" aria-hidden="true"></i><div><h3>Save your spot</h3><p>Vote yes to play. If the game is full, you’ll join the waitlist.</p></div></li>
+        <li><i class="bi bi-people" aria-hidden="true"></i><div><h3>Meet your team</h3><p>Check your jersey color and formation before heading to the field.</p></div></li>
+    </ol>
+</section>
+}

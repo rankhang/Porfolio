@@ -1,0 +1,14 @@
+@model Card
+<a class="rowgame" href="/Desk/Game/@Model.Id">
+<time><small>@Model.Start.ToString("MMM").ToUpperInvariant()</small>@Model.Start.Day</time>
+<div><strong translate="no">@Model.Title</strong>@if(Model.ResultPosted){<small translate="no">@Model.Teams[0].Name @Model.Scoreline @Model.Teams[1].Name</small>}<small>@Model.Start.ToString("ddd, h:mm tt") · @Model.Venue</small></div>
+<span class="spots"><i class="bi bi-people"></i> @Model.Confirmed.Count()/@Model.Capacity</span>
+<span class="badge2 @(Model.Status==Stage.Open?"":"other")">@(Model.Status switch {
+    Stage.Open or Stage.Closed when Model.Mine?.Status==Place.Declined => "You voted no",
+    Stage.Open or Stage.Closed when Model.Mine?.Status==Place.Confirmed => "You’re in",
+    Stage.Open or Stage.Closed when Model.Mine?.Status==Place.Waitlisted => $"Waitlist #{Model.Waiting.ToList().IndexOf(Model.Mine)+1}",
+    Stage.Open when Model.Free==0||Model.Waiting.Any() => "Waitlist",
+    Stage.Open => "Open",
+    Stage.Scheduled => "Soon",
+    _ => Model.Status.ToString()
+})</span><i class="bi bi-chevron-right"></i></a>

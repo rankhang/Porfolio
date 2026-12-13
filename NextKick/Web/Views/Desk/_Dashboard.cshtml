@@ -1,0 +1,46 @@
+@model Board
+@{var game=Model.Upcoming.FirstOrDefault();}
+<div class="intro">
+  <div>
+    <h1>Hi, @Model.Me.Name.Split(' ')[0]!</h1>
+    @if(Model.Logo!=null){
+      <div class="muted">@if(Model.Logo!=null){<img src="@Model.Logo" width="20" height="20" alt="">} @Model.Name</div>
+    }
+  </div>
+  @if(Model.Me.Admin){<a class="primary" href="/Ops/Edit?club=@Model.Club">＋ Create game</a>}
+  else{<a class="history-link" href="/Desk/Profile?club=@Model.Club#history">@Model.Attended attended · My history <i class="bi bi-chevron-right"></i></a>}
+</div>
+@foreach(var draft in Model.Upcoming.Where(g=>g.Status!=Stage.Live&&g.Drafting&&g.IsCaptain)){
+<a class="box recent mb-3 px-3" href="/Draft/Room/@draft.Id"><strong>Captain draft</strong><div translate="no">@draft.Title</div><i class="bi bi-arrow-right"></i></a>}
+@{var latest=Model.Past.FirstOrDefault(g=>g.ResultPosted && g.Participants.Any(p=>p.Person.Id==g.Member));}
+@if(latest!=null && latest.MyVote==null){
+<a class="box recent mb-3 px-3" href="/Desk/Game/@latest.Id#result"><i class="bi bi-trophy"></i><div><strong>Vote for Man of the Match</strong>
+<small translate="no">@latest.Title · @latest.Start.ToString("MMM d") · @latest.Scoreline</small></div><i class="bi bi-arrow-right"></i></a>}
+<div class="dashboard home-grid">
+  <section class="left">
+    @if(game!=null){<partial name="_Hero" model="game"/>}
+    else{<div class="hero empty-game"><h2>No upcoming games</h2>
+        @if(Model.Me.Admin){<p>Create a game to start collecting votes.</p>}
+        else{<p>Check back when your organizer posts a game.</p>}
+        <a class="glass" href="/Desk/Faq">FAQ &amp; game rules</a></div>}
+  </section>
+  @if(Model.Upcoming.Skip(1).Any() || Model.Past.Any()){<aside>
+    @if(Model.Upcoming.Any(g=>g!=game)){
+      <section class="box schedule">
+        <div class="section-title"><h2>Coming up</h2><a href="/Desk/Games?club=@Model.Club">All games →</a></div>
+        @foreach(var g in Model.Upcoming.Where(g=>g!=game).Take(3)){<partial name="_Row" model="g"/>}
+      </section>
+    }
+    @if(Model.Past.Any()){
+      <details class="box past"><summary>Recent games</summary>
+        @foreach(var g in Model.Past.Take(3)){
+          <a class="recent" href="/Desk/Game/@g.Id"><div>@g.Title<small>@g.Start.ToString("ddd, MMM d")</small></div><span>@(g.Mine?.Attendance==Presence.Attended?"✓ Attended":g.Status.ToString())</span></a>
+        }
+      </details>
+    }
+  </aside>}
+    @if(!string.IsNullOrWhiteSpace(Model.Announcement)){
+      <section class="box notice"><h2><i class="bi bi-megaphone"></i> Group notice</h2><p>@Model.Announcement</p></section>
+    }
+
+</div>

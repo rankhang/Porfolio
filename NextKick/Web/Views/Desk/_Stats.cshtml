@@ -1,0 +1,29 @@
+@model Board
+@{
+var games=Model.Games.Where(g=>g.ResultPosted).ToList();
+var rows=games.SelectMany(g=>g.Participants.Where(p=>p.Person.Id>0).Select(p=>new{
+    p.Person,p.Goals,p.Assists,
+    Outcome=g.Teams.Single(t=>t.Id==p.Team).Score!.Value.CompareTo(g.Teams.Single(t=>t.Id!=p.Team).Score!.Value),
+    Award=g.Votes.Count>0 && g.Votes.GetValueOrDefault(p.Person.Id)==g.Votes.Values.Max()
+})).GroupBy(r=>r.Person.Id).Select(g=>new{
+ Person=g.First().Person, Played=g.Count(), Wins=g.Count(p=>p.Outcome>0),Draws=g.Count(p=>p.Outcome==0),Losses=g.Count(p=>p.Outcome<0),
+ Goals=g.Sum(p=>p.Goals), Assists=g.Sum(p=>p.Assists),Awards=g.Count(p=>p.Award)
+}).OrderByDescending(r=>r.Goals).ThenByDescending(r=>r.Assists).ThenBy(r=>r.Person.Name).ToList();
+var mine=rows.Find(r=>r.Person.Id==Model.Me.Id);
+}
+<details class="box past mb-4" id="statistics">
+<summary>Player stats</summary>
+@if(mine!=null){
+<div class="stat-cards">
+<div><strong>@mine.Wins–@mine.Draws–@mine.Losses</strong><small>Wins · Draws · Losses</small></div>
+<div><strong>@mine.Goals</strong><small>Goals</small></div>
+<div><strong>@mine.Assists</strong><small>Assists</small></div>
+<div><strong>@mine.Awards</strong><small>Man of the Match</small></div>
+</div>}
+@if(!rows.Any()){<p>Stats will appear after the first result.</p>}
+else{
+<div class="stat-table" tabindex="0"><table><thead><tr>
+@foreach(var label in new[]{"Player","Played","Wins","Draws","Losses","Goals","Assists","Man of the Match"}){<th>@label</th>}</tr></thead>
+<tbody>@foreach(var r in rows){<tr class="@(r.Person.Id==Model.Me.Id?"mine":"")"><th scope="row" translate="no">@r.Person.Name</th>
+<td>@r.Played</td><td>@r.Wins</td><td>@r.Draws</td><td>@r.Losses</td><td>@r.Goals</td><td>@r.Assists</td><td>@r.Awards</td></tr>}</tbody></table></div>}
+</details>

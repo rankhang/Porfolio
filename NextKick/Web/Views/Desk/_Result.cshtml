@@ -1,0 +1,27 @@
+@model Card
+@{
+var g=Model;
+var teams=g.Teams;
+var leaders=g.Votes.Count==0?new List<Spot>():g.Participants.Where(p=>g.Votes.GetValueOrDefault(p.Person.Id)==g.Votes.Values.Max()).ToList();
+}
+<section id="result" class="box mb-3">
+<div class="scoreboard"><small>Final score</small>
+<div><span translate="no">@teams[0].Name</span><strong>@g.Scoreline</strong><span translate="no">@teams[1].Name</span></div>
+@if(teams[0].Score==teams[1].Score){<b>Draw</b>}else{<b>Winner · <span translate="no">@teams.MaxBy(t=>t.Score)!.Name</span></b>}
+</div>
+@if(g.Participants.Any(p=>p.Goals+p.Assists>0)){
+<div class="stat-line"><b>Player</b><small>Goals</small><small>Assists</small></div>
+@foreach(var p in g.Participants.Where(p=>p.Goals+p.Assists>0).OrderByDescending(p=>p.Goals).ThenByDescending(p=>p.Assists)){
+<div class="stat-line"><span translate="no">@p.Person.Name</span><b>@p.Goals</b><b>@p.Assists</b></div>}}
+<hr>
+<h2><i class="bi bi-trophy"></i> Man of the Match</h2>
+@if(leaders.Any()){<p><strong translate="no">@string.Join(" / ",leaders.Select(p=>p.Person.Name))</strong> · <span>Votes</span> @g.Votes.Values.Max()</p>}
+else{<p>No votes yet.</p>}
+@if(g.Participants.Any(p=>p.Person.Id==g.Member)){
+<form class="actions" method="post" asp-controller="Matchday" asp-action="Vote" asp-route-id="@g.Id">
+<label>Your vote<select name="player" required><option value="">Choose a player</option>
+@foreach(var p in g.Participants.Where(p=>p.Person.Id!=g.Member)){
+<option translate="no" value="@p.Person.Id" selected="@(g.MyVote==p.Person.Id)">@p.Person.Name</option>}
+</select></label>
+<button class="primary">@(g.MyVote==null?"Vote":"Update vote")</button></form>}
+</section>

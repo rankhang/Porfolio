@@ -1,0 +1,71 @@
+@model AdminBoard
+@{
+    var b=Model.Board;
+    var tab=ViewData["Tab"] as string;
+}
+<div class="intro"><h1>Manage group</h1><div class="actions">
+<a class="soft" href="/Club/Create/@b.Club">Settings</a>
+<a class="primary" href="/Ops/Edit?club=@b.Club">＋ Create game</a>
+</div></div>
+<div class="subtabs" role="navigation" aria-label="Group management">
+@foreach(var link in new[]{("games","Games"),("members","Members"),("audit","Activity")}){
+  <a href="/Ops/Index?club=@b.Club&tab=@link.Item1" aria-current="@(tab==link.Item1?"page":null)">@link.Item2@if(link.Item1=="members" && Model.Requests.Count>0){<b> · @Model.Requests.Count</b>}</a>
+}
+</div>
+@if(tab=="games"){
+var drafts=b.Games.Where(g=>g.Status==Stage.Draft).ToList();
+var active=b.Games.Where(g=>g.Status is Stage.Scheduled or Stage.Open or Stage.Closed or Stage.Live).ToList();
+@if(drafts.Count>0){
+<section class="box mb-3"><h2>Game drafts · @drafts.Count</h2>
+@foreach(var draft in drafts){<partial name="_ManageGame" model="draft"/>}
+</section>}
+<section class="box"><h2>Upcoming games · @active.Count</h2>
+@if(active.Count==0){<p>No games scheduled.</p>}
+@foreach(var m in active){
+   <partial name="_ManageGame" model="m"/>
+}
+</section>
+<details class="box past mt-3"><summary>Past and cancelled games · @b.Games.Count(x=>x.Status==Stage.Completed) completed</summary>
+@foreach(var m in b.Games.Where(g=>g.Status is Stage.Cancelled or Stage.Completed).Reverse()){
+   <partial name="_ManageGame" model="m"/>
+}
+</details>
+}
+else if(tab=="members"){
+@if(Model.Requests.Count>0){
+<section class="box mb-3"><h2>Membership requests · @Model.Requests.Count</h2>
+<p>Confirm you know the player. Email addresses are unverified.</p>
+@foreach(var r in Model.Requests){
+<form class="recent flex-wrap" asp-action="Member" asp-route-club="@b.Club" asp-route-id="@r.Id" method="post">
+<div translate="no">@r.Name<small style="overflow-wrap:anywhere">@r.Email</small></div>
+<button class="primary" name="command" value="Approve">Approve</button>
+<button class="soft" name="command" value="Decline">Decline</button></form>}
+</section>}
+<section class="box" id="members"><h2>Group members · @Model.Members.Count</h2>
+<button type="button" class="soft" data-share="/Identity/Account/Register">Share signup link</button>
+<p>Removing a member cancels their upcoming spots and blocks group access. You can restore access later.</p>
+<details class="kit"><summary>Late cancellations and no-shows</summary>
+<p>Late cancellations count once per game when a confirmed player withdraws within 24 hours of kickoff.</p>
+@{
+var records=b.Games.Where(g=>g.Status!=Stage.Cancelled).SelectMany(g=>g.Roster)
+.Where(p=>p.Person.Id>0 && (p.LateCancellation||p.Attendance==Presence.NoShow)).GroupBy(p=>p.Person.Id)
+.OrderByDescending(group=>group.Count()).ToList();
+}
+@if(records.Count==0){<p>No incidents recorded.</p>}
+@foreach(var group in records){
+<div class="recent flex-wrap"><div translate="no">@group.First().Person.Name</div>
+<small>@group.Count(p=>p.LateCancellation) late cancellations · @group.Count(p=>p.Attendance==Presence.NoShow) no-shows</small></div>}
+</details>
+<label class="w-100">Find a member<input id="member-search" type="search" placeholder="Search by name"></label>
+<p hidden id="no-members" role="status">No matching members.</p>
+@foreach(var m in Model.Members.Concat(Model.Blocked)){
+<form class="recent flex-wrap" data-member="@m.Name" asp-action="Member" asp-route-club="@b.Club" asp-route-id="@m.Id" method="post">
+<partial name="_Avatar" model="m"/><div>@m.Name <small>@(Model.Blocked.Contains(m)?"Removed":m.Owner?"Owner":m.Admin?"Admin":"Member")</small></div>
+@if(Model.Blocked.Contains(m)){<button class="soft" name="command" value="Restore">Restore</button>}
+else if(m.Id!=b.Me.Id && !m.Owner && (b.Me.Owner || !m.Admin)){if(b.Me.Owner){var cmd=m.Admin?"Make member":"Make admin";
+<button class="soft" name="command" value="@cmd">@cmd</button>}<button name="command" value="Remove" class="danger" aria-label="Remove @m.Name from group" data-ask="Remove @m.Name from @b.Name? This cancels their upcoming registrations and waiting list spots. Past attendance stays on record.">Remove from group</button>}</form>}
+</section>
+}
+else {
+<section class="box" id="audit"><h2>Recent activity</h2>@foreach(var row in Model.Audit){<p>@row</p>}@if(Model.Audit.Count==0){<p>No changes yet.</p>}</section>
+}

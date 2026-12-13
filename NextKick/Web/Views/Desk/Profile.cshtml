@@ -1,0 +1,14 @@
+@model Bio
+@{var board=ViewData["Board"] as Board;}
+<div class="intro"><h1>My profile</h1><a href="/Identity/Account/Manage">Manage sign-in →</a></div>
+<form method="post" class="box fields" asp-action="Profile" asp-route-club="@board?.Club">
+<div asp-validation-summary="All"></div>
+<label>First name<input asp-for="First"></label><label>Last name<input asp-for="Last"></label>
+<label>Display name<input asp-for="Display"></label><label>Profile photo URL (HTTPS)<input asp-for="Photo"></label>
+<button class="primary">Save profile</button></form>
+@if(board!=null){
+var all=board.Games.Where(g=>g.Mine!=null&&(g.Mine.Status!=Place.Declined||g.Mine.LateCancellation)).Reverse();
+<partial name="_Stats" model="board"/>
+<h2 id="history" class="mt-4">Participation history</h2>
+<div class="box">@board.Attended attended · @all.Count() registrations · @all.Count(x=>x.Status!=Stage.Cancelled&&x.Mine?.LateCancellation==true) late cancellations · @all.Count(x=>x.Mine?.Attendance==Presence.NoShow) no-shows
+@foreach(var g in all){<a class="recent" href="/Desk/Game/@g.Id">@g.Title @if(g.ResultPosted){<b>@g.Scoreline</b>} · @g.Start.ToString("MMM d, yyyy") <small>@if(g.Mine!.LateCancellation&&g.Status!=Stage.Cancelled){<span>Late cancellation · </span>}@(g.Mine!.Attendance switch { Presence.NoShow=>"No show", Presence.ExcusedAbsence=>"Excused", Presence.Attended=>"Attended", _=>g.Mine.Status.ToString() })</small></a>}</div>}

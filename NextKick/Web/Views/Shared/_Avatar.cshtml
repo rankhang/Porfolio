@@ -1,0 +1,2 @@
+@model Person
+<span class="avatar tone@(Model.Id%5)" title="@Model.Name">@if(Model.Photo!=null){<img src="@Model.Photo" alt="">}else{@Model.Initials}</span>

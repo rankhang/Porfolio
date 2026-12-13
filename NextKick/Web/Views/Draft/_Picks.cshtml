@@ -1,0 +1,64 @@
+@model DraftRoom
+@inject IWebHostEnvironment Env
+@inject IConfiguration Config
+@{var d=Model;}
+<div data-revision="@d.Revision" data-active="@(d.Turn!=null?"yes":"no")">
+@if(d.Turn==null){
+<section class="box"><h2>Draft closed</h2><a href="/Desk/Game/@d.Id">View game →</a></section>
+}else{
+@if(Demo.Enabled(Env,Config) && d.Me.Sample && d.DemoCaptains.Any()){
+<form asp-controller="Desk" asp-action="DemoCaptain" asp-route-id="@d.Id" method="post" class="actions mb-3 demo-switch">
+<small>Demo · <span translate="no">@d.Me.Name</span></small>
+@foreach(var leader in d.DemoCaptains){
+<button class="soft" name="captain" value="@leader.Id" disabled="@(leader.Id==d.Me.Id)"><span>Play as</span> <span translate="no">@leader.Name</span></button>
+}
+</form>}
+<section class="draft-turn box" role="status">
+@if(d.Paused){<h2>Waiting for a replacement captain</h2>}
+else if(!d.Pool.Any()){
+<h2>All players picked</h2>
+<div class="actions mt-2">
+<a class="soft" href="/Desk/Teams?club=@d.Club&amp;game=@d.Id">View formations</a>
+@if(d.Me.Admin){<a class="primary" href="/Ops/Roster/@d.Id#team-state">Review and publish</a>}
+</div>
+}else{
+var captain=d.Players.First(p=>p.Person.Id==d.Current.CaptainId);
+<small>Pick @(d.Picks+1) · @d.Current.Name</small>
+<h2>@(d.CanPick?"Your turn":"Waiting for") @if(!d.CanPick){<span translate="no">@captain.Person.Name</span>}</h2>
+<p>@(d.CanPick?"Choose one player. The other captain picks next.":"The list updates automatically after each pick.")</p>
+}
+</section>
+@if(d.Me.Admin && d.Players.Count>=2){
+<div class="actions mb-3">
+<partial name="~/Views/Shared/_Balance.cshtml" model="@(new BalanceOption(d.Id,d.Turn,d.Sides.Count,true))"/>
+</div>}
+<div class="draft-grid">
+<section class="box pool">
+<div class="section-title"><h2>Available players</h2><strong>@d.Pool.Count()</strong></div>
+@if(!d.Pool.Any()){<p>Everyone has a team.</p>}
+@foreach(var p in d.Pool){
+<div class="recent"><partial name="_Avatar" model="p.Person"/><div translate="no">@p.Person.Name</div>
+@if(d.CanPick){
+<form method="post" asp-controller="Draft" asp-action="Pick" asp-route-id="@d.Id">
+<input type="hidden" name="turn" value="@d.Turn">
+<button class="primary" name="player" value="@p.Person.Id" aria-label="Pick @p.Person.Name">Pick</button>
+</form>}
+</div>}
+</section>
+<div class="draft-sides">
+@foreach(var t in d.Sides){
+var team=d.Players.Where(p=>p.Team==t.Id).OrderByDescending(p=>p.Person.Id==t.CaptainId);
+<section class="box" style="border-top:5px solid @t.Color">
+<div class="section-title"><h2 translate="no">@t.Name</h2><strong>@team.Count()</strong></div>
+@if(t.CaptainId==null && d.Me.Admin){
+<form method="post" asp-controller="Draft" asp-action="Replace" asp-route-id="@d.Id" asp-route-side="@t.Id">
+<label class="w-100">New captain<select name="member" required>
+@foreach(var m in d.Players.Where(p=>p.Person.Id>0&&(p.Team==null||p.Team==t.Id))){<option value="@m.Person.Id" translate="no">@m.Person.Name</option>}
+</select></label>
+<button class="soft mt-2">Save captain</button></form>}
+@foreach(var p in team){
+<div class="recent"><partial name="_Avatar" model="p.Person"/><div translate="no">@p.Person.Name</div>
+@if(p.Person.Id==t.CaptainId){<small class="captain-tag">Captain</small>}</div>}
+</section>}
+</div></div>}
+</div>

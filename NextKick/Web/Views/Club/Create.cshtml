@@ -1,0 +1,13 @@
+@model ClubForm
+<div class="intro"><h1>Group settings</h1></div>
+<form method="post" class="box fields" asp-action="Create">
+<div asp-validation-summary="All"></div><input type="hidden" asp-for="Id">
+<input type="hidden" asp-for="Name">
+<label>Group logo URL<input asp-for="Logo"></label>
+<label>Default field<input asp-for="Venue"></label>
+<label>Default players<input asp-for="Capacity"></label>
+<label>Duration in minutes<input asp-for="Minutes"></label>
+<label>Time zone<select asp-for="Zone">@foreach(var z in TimeZoneInfo.GetSystemTimeZones()){<option value="@z.Id">@z.Id</option>}</select></label>
+<label>Group description and notice<textarea asp-for="Announcement"></textarea></label>
+<button class="primary">Save group</button>
+</form>

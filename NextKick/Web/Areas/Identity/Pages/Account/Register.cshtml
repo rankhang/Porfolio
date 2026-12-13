@@ -1,0 +1,16 @@
+@page
+@model Web.JoinModel
+@{ViewData["Title"]="Register";}
+<div class="signin box">
+<h1>Create your account</h1>
+<p>Use the name your friends know. An organizer will approve your request.</p>
+<form method="post" asp-route-returnUrl="@Model.ReturnUrl">
+<div asp-validation-summary="All" role="alert"></div>
+<label>Display name<input asp-for="Display" autocomplete="nickname" required></label>
+<label>Email address<input asp-for="Email" type="email" autocomplete="email" required></label>
+<label>Password<input asp-for="Password" type="password" autocomplete="new-password" minlength="6" required aria-describedby="password-help"></label>
+<small class="d-block mb-3" id="password-help">At least 6 characters. A longer password is safer.</small>
+<button type="submit" class="primary w-100">Create account</button>
+</form>
+<p><a asp-page="./Login" asp-route-returnUrl="@Model.ReturnUrl">Sign in instead</a></p>
+</div>

@@ -1,0 +1,3 @@
+@model string
+<h1>Join your pickup group</h1><p>Group members will see your display name and profile image.</p>
+<form asp-action="Accept" method="post"><input type="hidden" name="token" value="@Model"><button class="primary">Accept invitation</button></form>

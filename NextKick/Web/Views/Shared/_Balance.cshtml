@@ -1,0 +1,11 @@
+@model BalanceOption
+@{
+var ask=Model.Draft!=null?"End this game’s captain draft and replace its picks and formations with two balanced teams?"
+    : Model.Teams>2?"Keep the first two teams, remove the extra teams and reset this game’s formations?"
+    : Model.Replacing?"Rebalance this game? This replaces its assignments, pairs and formations.":null;
+}
+<form asp-controller="Match" asp-action="Update" asp-route-id="@Model.Game" method="post">
+<input type="hidden" name="draft" value="@Model.Draft">
+<input type="hidden" name="teamCount" value="@Model.Teams">
+<button class="primary" name="command" value="Balance" data-ask="@ask"><i class="bi bi-shuffle"></i> Balance into 2 teams</button>
+</form>

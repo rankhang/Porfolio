@@ -1,0 +1,6 @@
+@model DraftRoom
+<div class="intro flex-wrap"><div><a href="/Desk/Game/@Model.Id">← Game details</a><h1>Captain draft</h1><p translate="no">@Model.Title</p></div>
+@if(Model.Me.Admin){<a class="soft" href="/Ops/Roster/@Model.Id">Manage roster</a>}</div>
+<div id="draft-room" data-state="/Draft/State/@Model.Id"><partial name="_Picks" model="Model"/></div>
+<small id="draft-network" role="status"></small>
+@section Scripts {<script src="/js/draft.js" asp-append-version="true"></script>}

@@ -1,0 +1,39 @@
+@model Board
+@{var g=ViewData["Selected"] as Card;}
+<div class="intro"><h1>Teams</h1></div>
+@if(g==null){<p>No upcoming games.</p>}else{
+<section class="box mb-3 team-picker">
+<form action="/Desk/Teams" method="get">
+<input type="hidden" name="club" value="@Model.Club">
+<label>Choose game
+<select name="game" id="team-game">
+@foreach(var game in Model.Upcoming){
+<option value="@game.Id" selected="@(game.Id==g.Id)" translate="no">@game.Start.ToString("MMM d · h:mm tt") — @game.Title</option>}
+</select></label>
+<noscript><button class="soft">View game →</button></noscript>
+</form>
+<div class="actions">
+<a href="/Desk/Game/@g.Id">Game details</a>
+@if(g.Admin){<a href="/Ops/Roster/@g.Id">Manage roster</a>}
+</div>
+</section>
+var state=System.Text.Json.JsonSerializer.Serialize(new {g.Id,g.Admin,g.Member,g.Status,g.Drafting,g.DraftVersion,g.Published,g.Teams,g.PlayersPerSide,
+ players=g.Confirmed.Select(p=>new{p.Person,p.Team,p.X,p.Y,p.SharesWith}), upcoming=g.Start>Model.Now});
+var revision=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(state)));
+<div id="lineups" data-revision="@revision">
+<div class="section-title flex-wrap">
+<h2 translate="no">@g.Title</h2>
+<small>@g.Confirmed.Count() confirmed</small><small class="sync"><i class="bi bi-arrow-repeat"></i> Updates automatically</small>
+@if(g.HasFormation || g.Admin){<small class="publish-status">@(g.Published?"Published":"Draft")</small>}
+<div class="actions">
+@if(g.Status==Stage.Live){<span class="badge2">Live</span>}
+else if(g.Drafting){<a class="soft" href="/Draft/Room/@g.Id">Open captain draft</a>}
+@if(g.Status!=Stage.Live && g.Admin && g.Confirmed.Count()>=2){<partial name="_Balance" model="BalanceOption.For(g)"/>}
+</div>
+</div>
+@if(g.Teams.Any()){
+<div class="teamgrid mb-4"><partial name="_Teams" model="g"/></div>
+}else if(g.Status==Stage.Live){<p>No formations available.</p>}else if(!g.Drafting){
+<p>@(g.Admin?"Use Manage roster to start a captain draft.":"Formations will appear when players are assigned to teams.")</p>}
+</div>
+}

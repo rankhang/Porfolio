@@ -1,0 +1,82 @@
+"""Use a disposable Development demo after checks/smoke.py."""
+import shutil
+from fixtures import demo_games
+from playwright.sync_api import sync_playwright, expect
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path=shutil.which('chromium'), chromium_sandbox=True)
+    page = browser.new_page(has_touch=True, viewport={'width': 390, 'height': 850})
+    page.set_default_timeout(8000)
+    base = 'http://127.0.0.1:5055/'
+    page.on('dialog', lambda dialog: dialog.accept())
+    page.on('pageerror', lambda error: print('Error', error))
+    page.goto(base)
+    pickup, midweek, previous = demo_games(page, base)
+    page.goto(base + 'Desk/Game/'+pickup)
+    if page.locator('button.lime').count():
+        page.locator('button.lime').first.click()
+    expect(page.locator('.poll .chosen')).to_contain_text('Yes')
+    page.locator('.account').click()
+    page.get_by_text('Try organizer view').click()
+    page.goto(base + 'Ops/Roster/'+pickup)
+    page.click('[value=Balance]')
+    page.locator('.account').click()
+    page.get_by_text('Try member view').click()
+    page.goto(base + 'Desk/Game/'+pickup)
+    page.get_by_text('View formations').click()
+    expect(page.locator('.pitch-panel[open]')).to_have_count(2)
+    expect(page.get_by_text('View only')).to_have_count(2)
+    expect(page.locator('.marker:enabled, .move-form, .separate')).to_have_count(0)
+    expect(page.locator('.marker:disabled').first).to_be_visible()
+    page.locator('.account').click()
+    page.get_by_text('Try organizer view').click()
+    page.goto(base + 'Ops/Roster/'+pickup)
+    choice = page.locator('.captain-choice').filter(has=page.locator('option', has_text='Alex Rivera'))
+    choice.locator('select').select_option(label='Alex Rivera')
+    choice.locator('button').click()
+    expect(page.locator('.captain-tag')).to_have_count(1)
+    page.locator('.account').click()
+    page.get_by_text('Try member view').click()
+    page.goto(base + 'Desk/Game/'+pickup)
+    page.get_by_text('Edit formation →').click()
+    expect(page.locator('.lineup')).to_have_count(2)
+    expect(page.locator('.move-form')).to_have_count(1)
+    expect(page.get_by_text('View only')).to_have_count(1)
+    expect(page.locator('.captain-choice')).to_have_count(0)
+    marker = page.locator('.marker:enabled').first
+    marker.focus()
+    with page.expect_response('**/Match/Update/*') as saved:
+        marker.press('ArrowRight')
+    assert saved.value.status == 200
+    expect(page.locator('[name=position]')).to_have_count(0)
+    markers = page.locator('.marker:enabled')
+    count = markers.count()
+    pair = page.locator('.marker.paired')
+    expect(page.locator('.lineup[data-busy]')).to_have_count(0)
+    marker.drag_to(markers.nth(1))
+    expect(pair).to_have_count(1)
+    expect(markers).to_have_count(count - 1)
+    names = pair.locator('span').inner_text()
+    assert ' / ' in names
+    page.reload()
+    expect(pair.locator('span')).to_have_text(names)
+    pair.tap()
+    expect(markers).to_have_count(count)
+    marker.tap()
+    markers.nth(1).tap()
+    expect(pair).to_have_count(1)
+    page.locator('.separate').click()
+    expect(markers).to_have_count(count)
+    marker.press('Enter')
+    markers.nth(1).press('Enter')
+    expect(pair).to_have_count(1)
+    with page.expect_download() as download:
+        page.locator('.lineup:has(.move-form) .export').click()
+    assert download.value.suggested_filename.endswith('.png')
+    for width in (320, 390, 768, 1366):
+        page.set_viewport_size({'width': width, 'height': 850})
+        assert page.evaluate('document.documentElement.scrollWidth') <= width
+    page.locator('nav').get_by_text('Home').click()
+    page.locator('nav').get_by_text('Teams').click()
+    expect(page.locator('.marker:enabled').first).to_be_visible()
+    print('Captain browser checks passed')

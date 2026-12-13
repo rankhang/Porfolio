@@ -1,0 +1,67 @@
+@model Card
+@{var g=Model;var home=ViewData["HomeHero"] as bool? ?? true;var count=g.Confirmed.Count();var waiting=g.Waiting.Count();
+var active=g.Status is Stage.Open or Stage.Closed or Stage.Scheduled;
+var state=!active ? g.Status.ToString() : g.Mine?.Status switch {
+    Place.Declined => "You voted no",
+    Place.Confirmed => "You’re in",
+    Place.Waitlisted => $"Waitlist #{g.Waiting.ToList().IndexOf(g.Mine)+1}",
+    _ => g.Status==Stage.Open ? (g.Free==0||waiting>0?"Waitlist open":"Open") : g.Status==Stage.Scheduled?"Opens soon":"Closed"
+};}
+<article class="hero">
+<div class="topline"><span>@(home?(ViewData["Board"] is Board current && current.Now>=g.Start?"IN PROGRESS":"NEXT GAME"):"GAME DETAILS")</span><span class="pill"><i></i>@state</span></div>
+<h2 translate="no">@g.Title</h2>
+<div class="facts">
+@if(g.PlayersPerSide is int size){<span><i class="bi bi-people"></i>@(size)v@(size)</span>}
+<span><i class="bi bi-calendar3"></i>@g.Start.ToString("dddd, MMMM d")</span>
+<span><i class="bi bi-clock"></i>@g.Hours</span>
+<span><i class="bi bi-geo-alt"></i>@g.Venue</span>
+</div>
+@if(g.MyJersey!=null){<p><i class="bi bi-person-badge"></i> <span>Your jersey</span> · <strong>@g.MyJersey</strong></p>}
+@if(g.Status==Stage.Scheduled){<p data-count="@g.Opens.ToUnixTimeSeconds()">Opens soon</p>}
+<div class="capacity"><div><strong><i class="bi bi-people"></i> @count / @g.Capacity players</strong><span>@(g.Free==0?"Full":waiting>0?"Organizer review":$"{g.Free} spot{(g.Free==1?"":"s")} left")</span></div>
+<progress value="@count" max="@g.Capacity" aria-label="Confirmed players"></progress>
+@if(waiting>0){<small>@waiting on the waiting list</small>}
+</div>
+@if(g.Status is Stage.Open or Stage.Scheduled){
+<div class="vote-time"><i class="bi bi-clock"></i> <span>Voting closes</span> · <time datetime="@g.Closes.ToString("O")">@Zone.Local(g.Closes,g.ZoneName).ToString("ddd, MMM d · h:mm tt")</time></div>
+}else if(g.Status==Stage.Closed && g.Start>((Board)ViewData["Board"]!).Now){
+<div class="vote-time">Voting closed</div>
+@if(g.Joined && g.CanCancel){
+<form asp-action="Register" asp-controller="Desk" asp-route-id="@g.Id" method="post" data-live data-confirm="@(g.Mine?.Status==Place.Confirmed?"yes":"no")">
+<input type="hidden" name="join" value="false"><input type="hidden" name="home" value="@home.ToString()">
+<button class="glass mt-2">@(g.Mine?.Status==Place.Waitlisted?"Leave waiting list":"Cancel my spot")</button></form>}}
+@if(g.Status==Stage.Open && (!g.Joined || g.CanCancel)){
+<div class="poll">
+<strong>Are you playing?</strong>
+<div class="actions">
+@foreach(var yes in new[]{true,false}){
+var selected=yes?g.Joined:g.Mine?.Status==Place.Declined;
+var waitingOnly=yes&&!selected&&(g.Free==0||waiting>0);
+if(selected){
+<span class="glass choice chosen"><i class="bi bi-check2"></i>@(yes?(g.Mine?.Status==Place.Waitlisted?"Waiting list":"Yes, I’m in"):"No, I’m out")</span>
+}else{
+<form asp-action="Register" asp-controller="Desk" asp-route-id="@g.Id" method="post" data-live data-confirm="@(!yes&&g.Mine?.Status==Place.Confirmed?"yes":"no")">
+<input type="hidden" name="join" value="@yes.ToString()"><input type="hidden" name="home" value="@home.ToString()">
+<input type="hidden" name="decline" value="@((!yes).ToString())">
+<button class="choice @(yes?"lime":"glass")">@(yes?(waitingOnly?"Join waiting list":"Yes, I’m in"):"No, I’m out")</button>
+</form>
+}}
+</div>
+<small>@count yes · @g.Declined.Count() no · @waiting waiting</small>
+</div>}
+@if(g.FinalDay && g.Mine?.Status==Place.Confirmed){
+@if(g.Mine.Reconfirmed){<strong class="d-block mt-3">✓ Reconfirmed</strong>}
+else{<form method="post" class="mt-3" asp-controller="Matchday" asp-action="Reconfirm" asp-route-id="@g.Id">
+<strong class="d-block mb-2">Still playing?</strong><button class="lime">Yes, I’m still in</button></form>}
+@if(g.CanCancel){<small class="d-block mt-2">Withdrawing now counts as a late cancellation.</small>}
+else{<small class="d-block mt-2">Contact your organizer to cancel.</small>}}
+<div class="actions poll-links">
+@if(home){<a href="/Desk/Game/@g.Id" class="glass">Game details</a>}else if(g.Status!=Stage.Draft){<button type="button" class="glass" data-share="/Desk/Game/@g.Id"><i class="bi bi-share"></i> Share game</button>}
+@if(g.Admin && active && g.Drafting){<a href="/Draft/Room/@g.Id" class="glass">Open captain draft</a>}
+@if(g.Admin && active && ViewData["Board"] is Board board && g.Start>board.Now && g.Start<=board.Now.AddDays(2)
+    && !g.Drafting && !g.Published && !g.Confirmed.Any(s=>s.Team!=null) && g.Confirmed.Count(s=>s.Person.Id>0)>=2){
+<a href="/Ops/Roster/@g.Id#team-setup" class="glass">Choose captains</a>
+}
+</div>
+@if(!home && g.Status!=Stage.Draft){<button class="copy-msg" type="button" data-message="@g.Title · @g.Start.ToString("ddd, MMM d") · @g.Hours · @(g.PlayersPerSide is int n?$"{n}v{n} · ":"")@g.Venue · @g.Confirmed.Count()/@g.Capacity" data-link="/Desk/Game/@g.Id"><i class="bi bi-messenger"></i> Copy for Messenger</button>}
+</article>

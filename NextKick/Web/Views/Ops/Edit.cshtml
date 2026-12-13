@@ -1,0 +1,53 @@
+@model FixtureForm
+<div class="game-form">
+<div class="intro"><h1>@(Model.Id==0?"Create game":"Edit game")</h1><small>All times are local to your group.</small></div>
+<form method="post" asp-action="Edit" asp-route-id="" class="box" id="game-form">
+<input asp-for="FromSeries" type="hidden"><input asp-for="Id" type="hidden"><input asp-for="ClubId" type="hidden">
+<div asp-validation-summary="All"></div>
+<div class="fields">
+<label>Game title<input asp-for="Title"></label>
+<label>Field<input asp-for="Venue"></label>
+<label>Start<input asp-for="Start" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}"></label>
+<label>End<input asp-for="End" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}"></label>
+<label>Field format<select asp-for="PlayersPerSide"><option value="">Custom</option><option value="9">9v9</option><option value="11">11v11</option></select></label>
+<label>Player limit<input asp-for="Capacity"></label>
+</div>
+<small>The player limit includes substitutes. Extra players join the waiting list.</small>
+<div class="fields mt-3">
+<label>Voting deadline<input asp-for="Closes" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" required></label>
+<small>Starting the captain draft closes voting immediately.</small>
+@if(!Model.FromSeries){<label><input type="checkbox" asp-for="Weekly"> Repeat weekly<br><small>Schedules four weeks ahead. Each game has its own roster.</small></label>}
+</div>
+<details open="@(!ViewData.ModelState.IsValid)">
+<summary>Signup times and cancellation rules</summary>
+<div class="fields">
+<label>Signups open<input asp-for="Opens" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}"></label>
+
+<label>Last time to cancel<input asp-for="CancelBy" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}"></label>
+<label>Stop filling spots automatically<input asp-for="PromoteBy" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}"></label>
+</div>
+<small>Leave the last two fields blank to allow cancellations and automatic replacements until kickoff.</small>
+</details>
+<details open="@(!ViewData.ModelState.IsValid)">
+<summary>Address and game notes</summary>
+<div class="fields">
+<label>Address<input asp-for="Address"></label>
+<label>Description<textarea asp-for="Info"></textarea></label>
+<label>Instructions<textarea asp-for="Instructions"></textarea></label>
+</div></details>
+@if(!Model.IsPublished){<p>Only organizers can see drafts. Publishing notifies the group.</p>}
+<div class="actions game-save">
+<a href="/Ops/Index?club=@Model.ClubId">Back to games</a>
+@if(Model.IsPublished){
+<button class="primary" name="intent" value="Update">Save changes</button>
+}else{
+<button class="soft" name="intent" value="Draft">Save as draft</button>
+<button class="primary" name="intent" value="Publish">Publish game</button>
+}
+</div>
+</form>
+@if(Model.IsPublished && ViewData["Board"] is Board board && board.Games.Any(g=>g.Id==Model.Id && g.Start>board.Now && g.Status is Stage.Open or Stage.Scheduled or Stage.Closed)){
+<form class="actions mt-4" method="post" asp-controller="Match" asp-action="Schedule" asp-route-id="@Model.Id">
+<button class="danger" name="command" value="Skip" data-ask="Cancel this game and notify the group? Other dates will stay scheduled.">Cancel game</button>
+</form>}
+</div>

@@ -1,0 +1,93 @@
+@{
+    var board = ViewData["Board"] as Board;
+}
+<div class="faq" id="rules">
+    <div class="intro">
+        <h1>FAQ &amp; game rules</h1>
+        @if(board != null){
+            <a href="/Desk/Games?club=@board.Club">← Games</a>
+        }else{
+            <a href="/">← Home</a>
+        }
+    </div>
+    <div class="faq-layout">
+        <div class="faq-topics" role="navigation" aria-label="FAQ topics">
+            <a href="#signup"><i class="bi bi-calendar-check"></i> Joining a game</a>
+            <a href="#attendance"><i class="bi bi-clock"></i> Deadlines &amp; cancellations</a>
+            <a href="#teams"><i class="bi bi-people"></i> Teams &amp; jerseys</a>
+            <a href="#results"><i class="bi bi-trophy"></i> After the game</a>
+        </div>
+        <div class="faq-sections">
+            <section class="box" id="signup">
+                <h2>Joining a game</h2>
+                <details open>
+                    <summary>How do I get a spot?</summary>
+                    <p>Open Home for the next game or choose a date in Games. Select “Yes, I’m in” and look for “You’re in” on the game card. A waiting list number means you’re still waiting for a spot.</p>
+                </details>
+                <details>
+                    <summary>Why can’t I see any games after signing up?</summary>
+                    <p>An organizer needs to approve your membership first. Select “Check status” on Home to see whether you’ve been approved. If you’ve lost access, contact an organizer.</p>
+                </details>
+                <details>
+                    <summary>What happens when the game is full?</summary>
+                    <p>Select “Join waiting list.” When a spot opens, the next person in line moves up automatically until the game’s promotion cutoff. After that, an organizer handles replacements. Check the bell for a confirmation before heading to the field.</p>
+                </details>
+                <details>
+                    <summary>Can I bring more than one guest?</summary>
+                    <p>Once you have a confirmed spot, open Game details and choose “Bring guests” while voting is open. Enter one name per line. An organizer reviews each guest separately. Approval order determines who gets a spot or joins the waiting list.</p>
+                </details>
+            </section>
+            <section class="box" id="attendance">
+                <h2>Deadlines &amp; cancellations</h2>
+                <details>
+                    <summary>When does voting close?</summary>
+                    <p>Check the deadline on the game card. The default is 12 hours before kickoff, but organizers can change it. If the captain draft starts earlier, voting closes immediately.</p>
+                </details>
+                <details>
+                    <summary>Do I have to confirm twice?</summary>
+                    <p>No. During the last 24 hours, select “Yes, I’m still in” to help organizers plan. You keep your spot even if you skip this step. The bell shows reminders about voting, confirming your plans and kickoff.</p>
+                </details>
+                <details>
+                    <summary>How do I cancel or change my vote?</summary>
+                    <p>While voting is open, select “No, I’m out.” After voting closes, use “Cancel my spot” or “Leave waiting list.” If the cancellation deadline has passed, contact an organizer.</p>
+                    <p>Canceling also releases your guests’ spots and cancels their requests. If you rejoin while voting is open, you’ll get a new place in line.</p>
+                </details>
+                <details>
+                    <summary>What counts as a late cancellation or a no-show?</summary>
+                    <p>Giving up a confirmed spot within 24 hours of kickoff counts as one late cancellation for that game. Leaving the waiting list doesn’t count. If you miss the game without canceling, an organizer can record a no-show. You can review your attendance in Profile.</p>
+                </details>
+            </section>
+            <section class="box" id="teams">
+                <h2>Teams &amp; jerseys</h2>
+                <details>
+                    <summary>Why am I confirmed but not on a team?</summary>
+                    <p>Everyone starts on one list for that game. An organizer can split players into two balanced teams or choose two captains. Captains take turns picking one player at a time until the list is empty.</p>
+                </details>
+                <details>
+                    <summary>Which shirt should I wear?</summary>
+                    <p>Open Teams and choose the game date. Look for the color next to your team’s name or on your game card. If a color hasn’t been set, check the game instructions or ask an organizer.</p>
+                </details>
+                <details>
+                    <summary>Why do two names share one spot?</summary>
+                    <p>“Khang / Pete” means Khang and Pete take turns playing in that spot. A 9v9 game has nine players per side on the field, including the goalkeeper. An 11v11 game has eleven. The signup limit can be higher to allow substitutes.</p>
+                </details>
+                <details>
+                    <summary>Who can change the formation?</summary>
+                    <p>Members can view both sides in Teams. Before kickoff, captains can arrange their own side and organizers can edit both. A draft can still change. An organizer publishes the lineup and everyone gets a notification.</p>
+                </details>
+            </section>
+            <section class="box" id="results">
+                <h2>After the game</h2>
+                <details>
+                    <summary>How do I vote for Man of the Match?</summary>
+                    <p>Open the game after an organizer posts the final score. If you played, you can vote for one other participant, including a guest. You can change your vote. Tied leaders share the award.</p>
+                </details>
+                <details>
+                    <summary>Where can I see my stats?</summary>
+                    <p>Open “Player stats” in Games or Profile. Wins, draws, losses, goals and assists come from posted results. If something looks wrong, tell an organizer which game to check.</p>
+                </details>
+            </section>
+            <a href="#rules">Back to top ↑</a>
+        </div>
+    </div>
+</div>

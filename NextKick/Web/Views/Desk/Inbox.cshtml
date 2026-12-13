@@ -1,0 +1,4 @@
+@model Board
+<div class="intro"><h1>Notifications</h1><form method="post" asp-action="Read" asp-route-club="@Model.Club"><button class="soft">Mark all read</button></form></div>
+<div class="box">@foreach(var a in Model.Alerts){<a class="recent" href="/Desk/Game/@a.Match"><div>@if(!a.Read){<b>● </b>}@a.Text · @a.Title<small>@a.At.ToString("MMM d, h:mm tt")</small></div>→</a>}
+@if(Model.Alerts.Count==0){<p>You’re all caught up.</p>}</div>
